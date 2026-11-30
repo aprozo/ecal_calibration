@@ -1,0 +1,10 @@
+build/
+*.so
+*.d
+*.pcm
+*.dat
+photon_trees/makePhotonTrees
+pair_histograms/fillHistograms
+calibration/calibration
+export/exportCalibration
+photon_selection/betaWindows

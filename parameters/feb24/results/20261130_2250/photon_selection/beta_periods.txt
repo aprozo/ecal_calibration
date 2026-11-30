@@ -1,0 +1,5 @@
+# beta-window periods: start of period 1, 2, ... [day of year]
+61
+62
+63
+64

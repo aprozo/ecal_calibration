@@ -1,0 +1,2 @@
+# HEmcCalPar versions of the beam time: period first_day run file
+0 60 509243471 EmcCalPar_auau800_feb24.txt

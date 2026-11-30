@@ -1,0 +1,4 @@
+beamtime feb24
+saved 2026-11-27_17:58
+corr /lustre/hades/user/prozorov/auau800/feb24/calibration
+initial none

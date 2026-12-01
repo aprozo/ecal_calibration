@@ -1,0 +1,4 @@
+beamtime apr25
+saved 2026-12-01_06:18
+corr /lustre/hades/user/prozorov/ecal_calibration/apr25/calibration
+initial /u/prozorov/ecal_calibration/parameters/apr25/initial/20261127_1758

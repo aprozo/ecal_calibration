@@ -1,0 +1,4 @@
+# start of each period [day of year]
+117
+118
+119

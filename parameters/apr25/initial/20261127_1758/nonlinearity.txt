@@ -1,6 +1,5 @@
-# non-linearity tied to the simulated true-pair pi0 peak per (E_min, E_max) (simulation on the true-photon-energy scale),
-# measured range 122 - 743 MeV (geometric bin centres of E_min and E_max)
-# E[MeV] f_sim  f_sim/f - 1
+# measured range 122 - 743 MeV, constant outside
+# E[MeV] f  change
 100 1.06767 +0.02987
 125 1.03653 +0.02821
 150 1.01290 +0.01933

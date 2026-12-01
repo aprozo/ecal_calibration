@@ -264,8 +264,9 @@ Int_t exportParameters(TString corr, TString hydraDir, TString out)
 		status[cell] = 0;
 	}
 	for (const std::vector<Double_t> & row : factorRows) {
+		if (row.size() < 4) continue;   // sector position factor status ...
 		const Int_t cell = (Int_t) row[0] * kCellsPerSector + (Int_t) row[1];
-		if (row.size() >= 3 && row[2] > 0) factor[cell] = row[2];
+		if (row[2] > 0) factor[cell] = row[2];
 		status[cell] = row[3] == 0 ? 0 : 1;
 	}
 
@@ -295,16 +296,18 @@ Int_t exportParameters(TString corr, TString hydraDir, TString out)
 			gainRows.push_back(gain);
 		}
 
-		const Table alpha = readExportTable(corr + "/low_cell_alpha.txt");
-		const Table threshold = readExportTable(corr + "/cell_threshold.txt");
+		const Double_t alpha = requiredValue(corr + "/low_cell_alpha.txt");
+		const Double_t threshold = requiredValue(corr + "/cell_threshold.txt");
 		std::ofstream cellEnergy((out + "/cell_energy.txt").Data());
 		cellEnergy << "# non-leading cells: E -> E*(1 - alpha*(1 - E/150)) below 150 MeV (soft-cell correction), then dropped below the threshold\n"
 		              "# (threshold on E after the pi0 factor)\n# alpha threshold[MeV]\n";
-		cellEnergy << Form("%.4g %.4g\n", alpha.empty() ? 0. : alpha[0][0], threshold.empty() ? 10. : threshold[0][0]);
+		cellEnergy << Form("%.4g %.4g\n", alpha, threshold);
 	}
 
 	// cell status (information): pi0-factor status, overwritten by dead/hot
-	for (const std::vector<Double_t> & row : readExportTable(corr + "/cell_status.txt")) status[(Int_t) row[0] * kCellsPerSector + (Int_t) row[1]] = (Int_t) row[2];
+	for (const std::vector<Double_t> & row : readExportTable(corr + "/cell_status.txt")) {
+		if (row.size() >= 3) status[(Int_t) row[0] * kCellsPerSector + (Int_t) row[1]] = (Int_t) row[2];
+	}
 	std::ofstream statusTable((out + "/cell_status.txt").Data());
 	statusTable << "# sector position status   INFORMATION ONLY, NOT APPLIED: 0 own pi0 fit, 1 median pi0 factor (no stable own fit), 2 dead, 3 hot\n";
 	for (Int_t cell = 0; cell < kCells; cell++) statusTable << cell / kCellsPerSector << " " << cell % kCellsPerSector << " " << status[cell] << "\n";
@@ -313,12 +316,16 @@ Int_t exportParameters(TString corr, TString hydraDir, TString out)
 	// sector time dependence and non-linearity
 	std::ofstream timeTable((out + "/time_dependence_sector.txt").Data());
 	timeTable << "# sector t_start t_end scale   sector energy scale vs beam time (day of year + time of day); 1 outside\n";
-	for (const std::vector<Double_t> & row : readExportTable(corr + "/time_dependence_sector.txt")) timeTable << Form("%d %.4f %.4f %.5f\n", (Int_t) row[0], row[1], row[2], row[3]);
+	for (const std::vector<Double_t> & row : readExportTable(corr + "/time_dependence_sector.txt")) {
+		if (row.size() >= 4) timeTable << Form("%d %.4f %.4f %.5f\n", (Int_t) row[0], row[1], row[2], row[3]);
+	}
 	timeTable.close();
 
 	std::ofstream nonlinearityTable((out + "/nonlinearity.txt").Data());
 	nonlinearityTable << "# E[MeV] f   E = f(E1)*E1, E1 = cluster energy; linear interpolation, constant outside\n";
-	for (const std::vector<Double_t> & row : readExportTable(corr + "/nonlinearity.txt")) nonlinearityTable << Form("%.6g %.6g\n", row[0], row[1]);
+	for (const std::vector<Double_t> & row : readExportTable(corr + "/nonlinearity.txt")) {
+		if (row.size() >= 2) nonlinearityTable << Form("%.6g %.6g\n", row[0], row[1]);
+	}
 	nonlinearityTable.close();
 
 	// ROOT file from the text tables just written (gain periods: from the values above)

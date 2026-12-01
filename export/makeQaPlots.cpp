@@ -25,6 +25,7 @@ const Int_t kColors[6] = { kBlack, kRed + 1, kBlue + 1, kGreen + 2, kMagenta + 1
 
 // inputs of all pages
 TString gWorkDirectory, gCorrDirectory, gSimulationFill;
+Int_t gTiePasses = 0;   // tie passes at most (TIE_PASSES)
 
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -462,11 +463,11 @@ void plotNonlinearity(TCanvas * canvas, Int_t firstPad)
 	drawFrame(100, -10, 1000, 10, "E [MeV]", "m_{data} / m_{sim} - 1 [%]");
 	drawHorizontalLine(100, 1000, 0);
 	TLegend * legend = newLegend(0.55, 0.7, 0.88, 0.88);
-	for (Int_t pass = 1; pass <= 5; pass++) {
+	for (Int_t pass = 1; pass <= gTiePasses; pass++) {
 		TString name = gWorkDirectory + Form("/escale_%d_summary.root", pass);
 		if (gSystem->AccessPathName(name)) continue;
 		TGraphErrors * points = tiePoints(TFile::Open(name));
-		styleGraph(points, kColors[pass - 1], 19 + pass);
+		styleGraph(points, kColors[(pass - 1) % 6], 19 + pass);
 		points->Draw("P");
 		legend->AddEntry(points, Form("pass %d", pass), "p");
 	}
@@ -553,8 +554,9 @@ void plotFinal(TCanvas * canvas, Int_t firstPad, Bool_t withSpectra)
 
 // ---------------------------------------------------------------------------------------------------------------------
 
-Int_t makeQaPlots(TString work, TString corr, TString simFill, TString out, TString beamTime)
+Int_t makeQaPlots(TString work, TString corr, TString simFill, TString out, TString beamTime, Int_t tiePasses)
 {
+	gTiePasses = tiePasses;
 	gWorkDirectory = work;
 	gCorrDirectory = corr;
 	gSimulationFill = simFill;

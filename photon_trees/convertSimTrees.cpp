@@ -23,19 +23,27 @@ Int_t convertMar19SimTrees(TString inputs, TString outFile)
 	TObjArray * names = inputs.Tokenize(",");
 	for (Int_t index = 0; index < names->GetEntries(); index++) input.Add(((TObjString *) names->At(index))->GetString());
 
+	// cells per photon: the input arrays are read into fixed buffers
+	const Int_t kInputCells = 32;
+	const Int_t largestCells = (Int_t) input.GetMaximum("nc");
+	if (largestCells > kInputCells) {
+		std::cerr << "convertMar19SimTrees: " << largestCells << " cells in a photon, buffers hold " << kInputCells << std::endl;
+		return 1;
+	}
+
 	PhotonRow photonRow;
 	Int_t nCells = 0;
-	Float_t cellEnergy[32], cellPosition[32];
+	Float_t cellEnergy[kInputCells], cellPosition[kInputCells];
 	input.SetBranchAddress("pid", &photonRow.newEvent);
 	input.SetBranchAddress("nc", &nCells);
 	input.SetBranchAddress("ctot", cellEnergy);
 	input.SetBranchAddress("ccell", cellPosition);
 
 	TFile * out = TFile::Open(outFile, "RECREATE");
-	TTree tree("ev", "ECAL calibration events (converted mar19 simulation photon trees)");
-	tree.SetAutoSave(0);
+	TTree * tree = new TTree("ev", "ECAL calibration events (converted mar19 simulation photon trees)");   // owned by the output file
+	tree->SetAutoSave(0);
 	EventRow row;
-	row.branch(tree, kTRUE);
+	row.branch(*tree, kTRUE);
 	TH1D * hEvents = new TH1D("hEvents", ";;events", 3, 0, 3);
 	row.nGenerated = 0;
 
@@ -50,7 +58,7 @@ Int_t convertMar19SimTrees(TString inputs, TString outFile)
 				hEvents->Fill(0);
 				hEvents->Fill(1);
 				if (row.nClusters) hEvents->Fill(2);
-				tree.Fill();
+				tree->Fill();
 			}
 			if (entry == nRows) break;
 
@@ -116,7 +124,7 @@ Int_t convertMar19SimTrees(TString inputs, TString outFile)
 	}
 
 	out->cd();
-	tree.Write();
+	tree->Write();
 	hEvents->Write();
 	out->Close();
 	std::cout << "convertMar19SimTrees: " << nEvents << " events, " << nPhotons << " photons -> " << outFile << std::endl;

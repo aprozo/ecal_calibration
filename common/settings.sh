@@ -1,5 +1,8 @@
 # Beam-time settings, locations and shared helpers; sourced by run.sh and the step run.sh files.
 #   BEAMTIME=<mar19|feb22|feb24|apr25> . common/settings.sh
+# Order: beamtimes/<bt>.conf, then the defaults below for every key the conf does not set (a key set in the environment
+# wins over its default). Overrides for tests: BASE, PARAMETERS, INITIAL_PARAMETERS, EXP_TREES, SIM_TREES, SIM_FILL
+# (also over the conf); DRY=1 prints the commands only; ALLOW_MISSING=1 merges trees with jobs missing.
 REPO=$(cd $(dirname ${BASH_SOURCE[0]})/.. && pwd)
 BEAMTIMES="mar19 feb22 feb24 apr25"
 
@@ -9,24 +12,87 @@ if [[ " ${BEAMTIMES} " != *" ${BEAMTIME} "* ]]; then
 fi
 . ${REPO}/beamtimes/${BEAMTIME}.conf
 
-# software: Debian 12 container, HADES environment of the hydra version of the conf
+
+# --- defaults ---------------------------------------------------------------------------------------------------------
+
+# photon trees
+DST_STRIDE=${DST_STRIDE:-1}                          # every DST_STRIDE-th DST of lists/<bt>/dst
+DSTS_PER_JOB=${DSTS_PER_JOB:-5}                      # data DSTs per tree job
+JOBS_PER_PART=${JOBS_PER_PART:-5}                    # tree-job outputs merged into one part
+SIM_DSTS_PER_JOB=${SIM_DSTS_PER_JOB:-${DSTS_PER_JOB}}   # simulation DSTs per tree job
+SIM_TREES_PER_JOB=${SIM_TREES_PER_JOB:-10}           # converted simulation photon trees per job (SIM_CONVERT_LIST)
+TREE_EVENT_BITS=${TREE_EVENT_BITS:-"TRIGGER VertexClust START"}   # events stored in the data trees (bit names below)
+
+# photon energy
+SOFT_CELL_ALPHA=${SOFT_CELL_ALPHA:-0}                # non-leading data cells below 150 MeV: E*(1 - alpha*(1 - E/150))
+CELL_THRESHOLD_MEV=${CELL_THRESHOLD_MEV:-10}         # non-leading cells (data and simulation) below this energy dropped [MeV]
+SIM_DEPTH_FRACTION=${SIM_DEPTH_FRACTION:-0}          # simulation: cluster moved along the cell axis by this fraction of the shower depth
+
+# fills and iterations
+MULT_CLASSES=${MULT_CLASSES:-"2 7"}                  # multiplicity classes of the cell, tie and check fills: first last
+                                                     # (inclusive deciles, 0 = highest multiplicity)
+CELL_TOLERANCE=${CELL_TOLERANCE:-0.002}              # pi0 cell iterations converged: median |relative change| below
+CELL_ITERATIONS=${CELL_ITERATIONS:-8}                # at most, step cells
+TIMEDEP_CELL_ITERATIONS=${TIMEDEP_CELL_ITERATIONS:-"6 4"}   # at most, after the first and the second time-dependence fit
+TIE_PASSES=${TIE_PASSES:-6}                          # energy-scale tie: at most
+TIE_TOLERANCE=${TIE_TOLERANCE:-0.003}                # tie converged: largest |d(E)| (relative data/simulation peak offset) below
+TIE_CELL_ITERATIONS=${TIE_CELL_ITERATIONS:-3}        # at most, relative cell iterations after each tie pass
+
+# keys every conf sets
+for key in EXPORT_NAME HYDRA_VERSION DSTS_PER_JOB EVENT_BITS VERTEX_Z_MM BEAM_DAYS BETA_PERIOD_STARTS SIM_DEPTH_FRACTION; do
+	if [ -z "${!key}" ]; then
+		echo "beamtimes/${BEAMTIME}.conf: ${key} not set"
+		return 1 2> /dev/null || exit 1
+	fi
+done
+
+
+# --- event-selection bits (hparticledef.h, Particle::eEventSelect) ----------------------------------------------------
+declare -gA EVENT_BIT=([VertexClust]=0x1 [VertexCand]=0x2 [START]=0x4 [NoPileUpSTART]=0x8 [NoFlashMDC]=0x40 [TRIGGER]=0x400
+                       [NoVETO]=0x1000 [STARTVETO]=0x2000 [STARTMETA]=0x4000 [NoSTART]=0x10000)
+
+# bit names -> hexadecimal mask in the variable named by the second argument; unknown name: error
+event_mask() {
+	local names=$1
+	local variable=$2
+	local mask=0
+	local name
+	for name in ${names}; do
+		if [ -z "${EVENT_BIT[${name}]}" ]; then
+			echo "unknown event bit '${name}' (${!EVENT_BIT[*]})"
+			return 1
+		fi
+		mask=$((mask | EVENT_BIT[${name}]))
+	done
+	printf -v ${variable} '0x%x' ${mask}
+}
+
+event_mask "${TREE_EVENT_BITS}" TREE_EVENT_MASK || return 1 2> /dev/null || exit 1
+event_mask "${EVENT_BITS}" EVENT_MASK || return 1 2> /dev/null || exit 1
+
+
+# --- software and locations -------------------------------------------------------------------------------------------
+
+# Debian 12 container, HADES environment of the hydra version of the conf (cvmfs defall.sh, ROOT 6.36.02)
 SIF=/cvmfs/vae.gsi.de/vae25/containers/user_container-production.sif
 DEFALL=/cvmfs/hadessoft.gsi.de/install/debian12/6.36.02/hydra2-${HYDRA_VERSION}/defall.sh
 
 # locations (lustre: batch nodes do not mount /u)
+BASE=${BASE:-/lustre/hades/user/${USER}/ecal_calibration/${BEAMTIME}}   # outputs of the beam time
 LISTS=${REPO}/lists/${BEAMTIME}                    # dst/day_<ddd>.list, trees/data.list, trees/simulation.list
 PARAMETERS=${PARAMETERS:-${REPO}/parameters/${BEAMTIME}}   # initial/<date>, results/<date> (each with latest)
 CORR=${CORR:-${BASE}/calibration}                  # correction tables of the running calibration
 WORK=${WORK:-${BASE}/calwork}                      # fills, fit summaries, history of the tables
 SUB=${SUB:-${BASE}/sub}                            # job snapshots
-OUT=${OUT:-${BASE}/parameters}                     # export: ${NAME}.root, ${NAME}/, qa/
+OUT=${OUT:-${BASE}/parameters}                     # export: ${EXPORT_NAME}.root, ${EXPORT_NAME}/, qa/
 EXP_TREES=${EXP_TREES:-${LISTS}/trees/data.list}           # data photon trees (parts)
 SIM_TREES=${SIM_TREES:-${LISTS}/trees/simulation.list}     # simulation photon trees (parts)
-SIMFILL=${SIMFILL:-${WORK}/sim_final.root}         # simulation fill of the energy-scale tie
+SIM_FILL=${SIM_FILL:-${WORK}/sim_final.root}       # simulation fill of the energy-scale tie
 
-# options of the data and simulation fills
-DATA_FILL_OPTIONS="t0=${BEAM_RANGE% *} t1=${BEAM_RANGE#* } evsel=${EVENT_SEL} vz=${VZ_RANGE/ /,}"
-SIM_FILL_OPTIONS="t0=0 t1=1 sim=1 vz=${VZ_RANGE/ /,} depth=${SIM_DEPTH:-0}"
+# options of the data and simulation fills (pair_histograms/fillHistograms.cpp)
+DATA_FILL_OPTIONS="t0=${BEAM_DAYS% *} t1=${BEAM_DAYS#* } evsel=${EVENT_MASK} vz=${VERTEX_Z_MM/ /,}"
+SIM_FILL_OPTIONS="t0=0 t1=1 sim=1 vz=${VERTEX_Z_MM/ /,} depth=${SIM_DEPTH_FRACTION}"
+MULT_CLASS_OPTION="cent=${MULT_CLASSES/ /,}"
 
 # starting tables: <beam time> (its latest saved set) | <path to a set> | none
 INITIAL_PARAMETERS=${INITIAL_PARAMETERS:-${BEAMTIME}}
@@ -53,7 +119,7 @@ fail() {
 	exit 1
 }
 
-# run a command string, or only print it with DRY=1
+# run a command string, or only print it with DRY=1; returns its exit status
 run() {
 	if [ "${DRY}" = 1 ]; then
 		echo "[dry] $1"
@@ -62,9 +128,10 @@ run() {
 	fi
 }
 
-# command string in the Debian 12 container with the HADES environment (directly if already inside one)
+# command string in the Debian 12 container with the HADES environment (directly if already inside one);
+# pipefail: a program piped into a filter keeps its own exit status
 in_container() {
-	local setup=". ${DEFALL} > /dev/null 2>&1"
+	local setup=". ${DEFALL} > /dev/null 2>&1; set -o pipefail"
 	if [ -n "${APPTAINER_CONTAINER}${SINGULARITY_CONTAINER}" ]; then
 		bash -c "${setup}; $1"
 	else
@@ -72,19 +139,34 @@ in_container() {
 	fi
 }
 
-# wait until no job of this name is queued
+# wait until no job of this name is queued; a failing squeue is retried (stop after 30 failures in a row)
 wait_for_jobs() {
+	local jobName=$1
 	if [ "${DRY}" = 1 ]; then
-		echo "[dry] wait for jobs $1"
+		echo "[dry] wait for jobs ${jobName}"
 		return
 	fi
+	local failures=0
+	local queued
 	sleep 30
-	while squeue -u ${USER} -h -n $1 | grep -q .; do
+	while true; do
+		if queued=$(squeue -u ${USER} -h -n ${jobName}); then
+			failures=0
+			if [ -z "${queued}" ]; then
+				return
+			fi
+		else
+			failures=$((failures + 1))
+			if [ ${failures} -ge 30 ]; then
+				fail "squeue failed ${failures} times in a row (jobs ${jobName})"
+			fi
+		fi
 		sleep 60
 	done
 }
 
-# build the program of a step folder with the hydra of this beam time (if missing or built with another version)
+# build the program of a step folder with the hydra of this beam time (if missing or built with another version);
+# the installed program is removed first: a failed build cannot leave an old one
 build_program() {
 	local folder=$1
 	local program=$(awk '/^APP_NAME/ { print $3 }' ${folder}/Makefile)
@@ -92,11 +174,12 @@ build_program() {
 	if [ -x ${folder}/${program} ] && [ "$(cat ${stamp} 2> /dev/null)" = "${HYDRA_VERSION}" ]; then
 		return
 	fi
-	run "in_container 'cd ${folder} && make -s 2>&1 | grep -i \" error\"'"
+	run "rm -f ${folder}/${program} ${stamp}"
+	run "in_container 'cd ${folder} && make -s 2>&1 | grep -i \" error\"; test -x ${folder}/${program}'" ||
+		fail "build of ${program} failed (hydra ${HYDRA_VERSION})"
 	if [ "${DRY}" = 1 ]; then
 		return
 	fi
-	[ -x ${folder}/${program} ] || fail "build of ${program} failed"
 	echo ${HYDRA_VERSION} > ${stamp}
 	log "built ${program} (hydra ${HYDRA_VERSION})"
 }
@@ -114,9 +197,10 @@ submit_jobs() {
 	tail -1 ${OUTPUTDIR}/sendScript.log
 }
 
-# hadd of the root files of a list file into one file (in the container)
+# hadd of the root files of a list file into one file (in the container); the target is removed first
 merge_files() {
 	local list=$1
 	local target=$2
+	run "rm -f ${target}"
 	run "in_container 'nice hadd -f -k -j 4 ${target} \$(cat ${list}) > /dev/null 2>&1'"
 }

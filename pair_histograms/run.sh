@@ -5,9 +5,10 @@
 #   exp: data trees (lists/<beam time>/trees/data.list) with the event selection of the conf
 #   sim: simulation trees (simulation.list), simulation options of the conf
 #   key=value: further options of fillHistograms (pair_histograms/fillHistograms.cpp), e.g. cent=2,7 beta=0
-#   TREES=<list>: other tree list (e.g. a few parts for a test); DRY=1: print the commands only
+#   EXP_TREES=<list>, SIM_TREES=<list>: other tree lists (e.g. a few parts for a test); DRY=1: print the commands only
+# The cell-energy settings of the conf (SOFT_CELL_ALPHA, CELL_THRESHOLD_MEV) are written into CORR before each fill.
 usage() {
-	sed -n '2,9p' $0
+	sed -n '2,10p' $0
 	exit 1
 }
 [ $# -ge 3 ] || usage
@@ -19,10 +20,10 @@ HERE=$(cd $(dirname $0) && pwd)
 . ${HERE}/../common/settings.sh || exit 1
 
 if [ ${treeSet} = exp ]; then
-	treeList=${TREES:-${EXP_TREES}}
+	treeList=${EXP_TREES}
 	options="${DATA_FILL_OPTIONS} $*"
 elif [ ${treeSet} = sim ]; then
-	treeList=${TREES:-${SIM_TREES}}
+	treeList=${SIM_TREES}
 	options="${SIM_FILL_OPTIONS} $*"
 else
 	usage
@@ -50,6 +51,12 @@ unique_inputs() {
 	echo ${outputDir}/inputs.list
 }
 
+# cell-energy settings of the conf into CORR (read by fillHistograms and the export)
+write_cell_settings() {
+	run "echo ${SOFT_CELL_ALPHA} > ${CORR}/low_cell_alpha.txt && echo ${CELL_THRESHOLD_MEV} > ${CORR}/cell_threshold.txt" ||
+		fail "fill ${name}: cannot write into ${CORR}"
+}
+
 # submit one job per tree part
 submit() {
 	if [ "${DRY}" != 1 ]; then
@@ -57,6 +64,7 @@ submit() {
 		rm -rf ${outputDir}
 		mkdir -p ${outputDir}
 	fi
+	write_cell_settings
 	export SUBMISSIONBASE=${SUB}/pair_histograms
 	export OUTPUTDIR=${outputDir}
 	export FILENAME=fill
@@ -84,7 +92,7 @@ merge() {
 	if [ $(wc -l < ${outputs}) -ne $(wc -l < ${treeList}) ]; then
 		fail "fill ${name}: only $(wc -l < ${outputs}) of $(wc -l < ${treeList}) jobs have an output (${outputDir}/log)"
 	fi
-	merge_files ${outputs} ${WORK}/${name}.root
+	merge_files ${outputs} ${WORK}/${name}.root || fail "fill ${name}: merge failed"
 	[ -s ${WORK}/${name}.root ] || fail "fill ${name}: merge failed"
 	rm -rf ${outputDir}
 	log "fill ${name}: ${WORK}/${name}.root (${options})"

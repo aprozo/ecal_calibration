@@ -65,10 +65,10 @@ Int_t makePhotonTrees(TString input, TString outFile, TString beamTime, Int_t nE
 	const Bool_t sim = kineCategory != nullptr;
 
 	TFile * out = TFile::Open(outFile, "RECREATE");
-	TTree tree("ev", "ECAL calibration events");
-	tree.SetAutoSave(0);
+	TTree * tree = new TTree("ev", "ECAL calibration events");   // owned by the output file
+	tree->SetAutoSave(0);
 	EventRow row;
-	row.branch(tree, sim);
+	row.branch(*tree, sim);
 	TH1D * hEvents = new TH1D("hEvents", ";;events", 3, 0, 3);   // all, stored, with clusters
 	TH1D * hBeam = new TH1D("hBeam", ";beam time [day];stored events", 20000, 0, 365);
 
@@ -202,11 +202,11 @@ Int_t makePhotonTrees(TString input, TString outFile, TString beamTime, Int_t nE
 		if (row.nClusters) hEvents->Fill(2);
 		nPhotons += row.nClusters;
 		hBeam->Fill(row.beamTime);
-		tree.Fill();
+		tree->Fill();
 	}
 
 	out->cd();
-	tree.Write();
+	tree->Write();
 	hEvents->Write();
 	hBeam->Write();
 	printf("makePhotonTrees: %.0f events read, %.0f stored, %lld neutral clusters\n", hEvents->GetBinContent(1), hEvents->GetBinContent(2), nPhotons);

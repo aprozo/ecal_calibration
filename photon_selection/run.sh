@@ -1,7 +1,7 @@
 #!/bin/bash
 # Photon selection: beta windows per cell, energy bin and beam-time period (virgo host shell).
 #   bash photon_selection/run.sh <beam time> <exp|sim>
-#   exp   beta_periods.txt from BETA_PERIODS of the conf, fill without a beta cut, fit -> CORR/beta_windows.txt
+#   exp   beta_periods.txt from BETA_PERIOD_STARTS of the conf, fill without a beta cut, fit -> CORR/beta_windows.txt
 #   sim   the same for the simulation trees (one period)                           -> CORR/beta_windows_sim.txt
 #   DRY=1 print the commands only
 # A photon is kept if |beta - mean| < 2 sigma of its cell, energy bin and period (pair_histograms/fillHistograms.cpp).
@@ -22,7 +22,7 @@ HERE=$(cd $(dirname $0) && pwd)
 write_periods() {
 	run "printf '# beta-window periods: start of period 1, 2, ... [day of year]\n' > ${CORR}/beta_periods.txt"
 	local periodStart
-	for periodStart in ${BETA_PERIODS}; do
+	for periodStart in ${BETA_PERIOD_STARTS}; do
 		run "echo ${periodStart} >> ${CORR}/beta_periods.txt"
 	done
 }
@@ -53,7 +53,7 @@ else
 	simFlag=1
 fi
 fill ${fillName} ${sample} $(fill_options)
-run "in_container '${HERE}/betaWindows ${WORK}/${fillName}.root ${CORR} ${simFlag}'"
+run "in_container '${HERE}/betaWindows ${WORK}/${fillName}.root ${CORR} ${simFlag}'" || fail "beta windows ${sample} failed"
 if [ ${sample} = exp ]; then
 	run "rm -rf ${WORK}/history/photons && cp -r ${CORR} ${WORK}/history/photons"
 fi

@@ -141,6 +141,17 @@ Double_t median(std::vector<Double_t> values)
 	return values[values.size() / 2];
 }
 
+// first number of a one-value table written by the scripts (conf values); stops the program if it is missing
+Double_t requiredValue(const TString & fileName)
+{
+	const Table rows = readTable(fileName);
+	if (rows.empty()) {
+		std::cerr << "missing " << fileName << " (written from the conf by pair_histograms/run.sh)" << std::endl;
+		exit(2);
+	}
+	return rows[0][0];
+}
+
 // object from a fill; stops the program if it is missing
 TObject * getObject(TFile * file, const char * name)
 {
@@ -178,8 +189,8 @@ public:
 	std::vector<TimeBin> timeBins;        // sector scale vs beam time
 	Curve nonlinearity;                   // data: f(E)
 	Curve simResponse;                    // simulation: r(E)
-	Double_t cellThreshold = 10;          // non-leading cells below this energy [MeV] are dropped (cell_threshold.txt)
-	Double_t lowCellAlpha = 0;            // non-leading data cells < 150 MeV: E*(1 - alpha*(1 - E/150)) (low_cell_alpha.txt)
+	Double_t cellThreshold = 0;           // non-leading cells below this energy [MeV] are dropped (cell_threshold.txt)
+	Double_t lowCellAlpha = 0;            // non-leading data cells < 150 MeV: E*(1 - alpha*(1 - E/150)) (low_cell_alpha.txt, data only)
 
 	// own ToT base (mar19): tot_base.txt (HEmcCalPar ASCII), tot_base_periods.txt (gain periods)
 	Bool_t hasBase = kFALSE;
@@ -195,8 +206,7 @@ public:
 			for (Int_t index = 0; index < 3; index++) totBase[cell][index] = 0;
 		}
 
-		const Table threshold = readTable(directory + "/cell_threshold.txt");
-		if (!threshold.empty()) cellThreshold = threshold[0][0];
+		cellThreshold = requiredValue(directory + "/cell_threshold.txt");
 
 		if (sim) {
 			readCellValues(directory + "/sim_cell_scale.txt", simScale);
@@ -206,8 +216,7 @@ public:
 
 		readToTBase(directory);
 
-		const Table alpha = readTable(directory + "/low_cell_alpha.txt");
-		if (!alpha.empty()) lowCellAlpha = alpha[0][0];
+		lowCellAlpha = requiredValue(directory + "/low_cell_alpha.txt");
 
 		if (useCells) readCellValues(directory + "/pi0_cell_factors.txt", cellFactor);
 

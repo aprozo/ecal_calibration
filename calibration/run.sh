@@ -9,8 +9,8 @@
 #   sim       simulation tables, simulation beta windows (photon_selection) and the simulation fill SIM_FILL
 #             (skipped if it exists)
 #   tie       non-linearity tied to the simulated true pairs; each pass followed by a relative cell iteration,
-#             until |d(E)| < TIE_TOLERANCE (at most TIE_PASSES)
-#   final     validation fill with all corrections (WORK/final_summary.root)
+#             until |d(E)| < TIE_TOLERANCE (at most TIE_PASSES); last residual in WORK/tie_summary.txt
+#   final     validation fill with all corrections (WORK/final_summary.root, printout in final_summary.txt)
 #   DRY=1     print the commands only
 # Tables in CORR, fills and fit summaries in WORK, a copy of CORR after each stage in WORK/history/<stage>.
 # Iteration counts and tolerances: common/settings.sh. A failing fit stops the stage.
@@ -227,6 +227,7 @@ stage_tie() {
 	[ "${DRY}" = 1 ] || [ -s ${SIM_FILL} ] || fail "tie: no simulation fill ${SIM_FILL}"
 	remove_iterations_after $(last_iteration)
 	run "rm -f ${CORR}/nonlinearity_sim.txt ${WORK}/escale_*_summary.root"
+	[ "${DRY}" = 1 ] || rm -f ${WORK}/tie_summary.txt
 	if [ -z "${INITIAL_SET}" ]; then
 		run "rm -f ${CORR}/nonlinearity.txt"
 	fi
@@ -268,12 +269,24 @@ stage_tie() {
 	if [ "${DRY}" != 1 ] && [ ${converged} = 0 ]; then
 		log "WARNING tie: not converged after ${TIE_PASSES} passes, residual ${largest} (tolerance ${TIE_TOLERANCE}) in the last pass; its tie is applied"
 	fi
+	[ "${DRY}" = 1 ] || echo "residual ${largest} tolerance ${TIE_TOLERANCE} converged ${converged} fits ${pass}" > ${WORK}/tie_summary.txt
 	snapshot tie
 }
 
 stage_final() {
+	local arguments="pi0 ${WORK}/final.root ${CORR} ${WORK}/final_summary.root check"
+	local output
+	[ "${DRY}" = 1 ] || rm -f ${WORK}/final_summary.txt
 	fill final exp ${MULT_CLASS_OPTION}
-	fit "pi0 ${WORK}/final.root ${CORR} ${WORK}/final_summary.root check"
+	if [ "${DRY}" = 1 ]; then
+		fit "${arguments}"
+		return
+	fi
+	if ! output=$(fit "${arguments}"); then
+		echo "${output}"
+		exit 1
+	fi
+	echo "${output}" | tee ${WORK}/final_summary.txt
 }
 
 

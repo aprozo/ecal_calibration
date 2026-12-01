@@ -38,6 +38,12 @@ TIMEDEP_CELL_ITERATIONS=${TIMEDEP_CELL_ITERATIONS:-"6 4"}   # at most, after the
 TIE_PASSES=${TIE_PASSES:-6}                          # energy-scale tie: at most
 TIE_TOLERANCE=${TIE_TOLERANCE:-0.003}                # tie converged: largest |d(E)| (relative data/simulation peak offset) below
 TIE_CELL_ITERATIONS=${TIE_CELL_ITERATIONS:-3}        # at most, relative cell iterations after each tie pass
+JOB_POLL_SECONDS=${JOB_POLL_SECONDS:-60}             # squeue poll interval while waiting for jobs [s]
+
+# test (./run.sh <bt> test): tree parts taken, evenly spaced, from the lists of the beam time
+TEST_DATA_PARTS=${TEST_DATA_PARTS:-40}
+TEST_SIM_PARTS=${TEST_SIM_PARTS:-10}
+TEST_LEPTON_PARTS=${TEST_LEPTON_PARTS:-20}
 
 # keys every conf sets
 for key in EXPORT_NAME HYDRA_VERSION DSTS_PER_JOB EVENT_BITS VERTEX_Z_MM BEAM_DAYS BETA_PERIOD_STARTS SIM_DEPTH_FRACTION; do
@@ -143,7 +149,7 @@ wait_for_jobs() {
 	fi
 	local failures=0
 	local queued
-	sleep 30
+	sleep $((JOB_POLL_SECONDS / 2))
 	while true; do
 		if queued=$(squeue -u ${USER} -h -n ${jobName}); then
 			failures=0
@@ -156,7 +162,7 @@ wait_for_jobs() {
 				fail "squeue failed ${failures} times in a row (jobs ${jobName})"
 			fi
 		fi
-		sleep 60
+		sleep ${JOB_POLL_SECONDS}
 	done
 }
 

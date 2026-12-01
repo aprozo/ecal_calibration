@@ -9,6 +9,8 @@ On vae25:
 ./run.sh feb24                 # all steps
 ./run.sh feb24 tie             # one step
 ./run.sh feb24 from tie        # this step and the following ones
+./run.sh feb24 status          # outputs of each step and their time
+./run.sh feb24 test            # whole chain on a few tree parts into BASE_test
 DRY=1 ./run.sh feb24           # print the commands only
 ```
 Each step folder has its own `run.sh` (usage in its first lines).

@@ -1,4 +1,4 @@
-# sector position p0[MeV] p1 p2[1/ns]   E_cell = p0 + exp(p1 + p2*ToT), ToT = HEmcCal::getWidth() [ns], pi0 factor folded in
+# sector position p0[MeV] p1 p2[1/ns]   E = p0 + exp(p1 + p2*ToT)
 0 0 -360 5.55 0.14
 0 1 -360 5.55 0.14
 0 2 -360 5.55 0.14

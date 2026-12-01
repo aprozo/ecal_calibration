@@ -1,12 +1,13 @@
 // Calibration fills from the photon trees: same-event and mixed-event photon pairs.
-// keys (required: t0 t1 vz; data evsel, simulation depth; values from common/settings.sh):
-//       evsel=<HParticleEvtInfo bits>  vz=low,high      event selection (data) and vertex range [mm] of the beam time
-//       sim=0|1  t0= t1=                               simulation; beam-time axis [day]
-//       beta=0|1                                       photon beta window from beta_windows.txt (0: |beta - 1| < 0.1)
-//       cells=0|1  time=0|1  nonlin=0|1                which corrections are applied
-//       cent=low,high                                  multiplicity classes of the cell fills (default all: 0,9)
-//       first=  n=                                     event range
-//       depth=<fraction>                               simulation: cluster moved along the cell axis by fraction x shower depth
+// Options key=value (t0, t1, vz and evsel or depth are required):
+//   t0= t1=                      beam-time axis [day]
+//   vz=low,high                  vertex range [mm]
+//   evsel=<mask>                 event-selection bits (data)
+//   sim=0|1  depth=<fraction>    simulation; cluster moved along the cell axis by fraction x shower depth
+//   beta=0|1                     beta window from beta_windows.txt (0: |beta - 1| < 0.1)
+//   cells=0|1 time=0|1 nonlin=0|1   corrections applied
+//   cent=low,high                multiplicity classes (default 0,9)
+//   first= n=                    event range
 #include "../common/PhotonTree.h"
 #include "../common/CalibrationTools.h"
 #include "TChain.h"
@@ -19,7 +20,6 @@
 #include <deque>
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // photon
 
 struct Photon {
@@ -32,10 +32,8 @@ struct Photon {
 	Int_t parentTrack;           // simulation: track of the parent pi0/eta
 };
 
-// Shower-depth placement of simulated clusters. In the simulation geometry the cluster sits at the cell front face; the
-// cells are non-projective (module tilt 29-31 deg) and the shower centroid lies 80-120 mm deep, so simulated opening angles
-// come out too large. The data cell positions are aligned to tracks (already at the shower): no correction there.
-// Point moved along the cell axis by fraction * t(E), t(E) = X0 (ln(E/Ec) + 0.5), X0 = 25.1 mm, Ec = 15 MeV (lead glass).
+// Shower depth [mm], X0 (ln(E/Ec) + 0.5) with X0 = 25.1 mm, Ec = 15 MeV. Simulated clusters sit at the cell front face
+// and are moved along the cell axis; data positions are aligned to tracks and stay.
 Double_t showerDepth(Double_t energy)
 {
 	if (energy <= 15.) return 0.;
@@ -52,7 +50,6 @@ TVector3 ecalAxis(Int_t sector)
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // histograms filled per photon pair, [kSame] and [kMixed]
 
 const Int_t kSame  = 0;
@@ -138,7 +135,6 @@ public:
 };
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // fill
 
 // "low,high" -> two numbers

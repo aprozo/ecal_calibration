@@ -1,5 +1,4 @@
-# INFORMATION: cell windows excluded (photons with the cell dropped there): lepton ToT calibration
-# unusable (a2 = 0 in the gain-period table of the lepton fit)
+# cell windows without a ToT calibration
 # sector position t0 t1
 1 159 85.7500 86.0000
 1 160 70.2500 71.7500

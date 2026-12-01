@@ -1,8 +1,6 @@
-# Beam-time settings, locations and shared helpers; sourced by run.sh and the step run.sh files.
+# Settings of one beam time and shared shell helpers.
 #   BEAMTIME=<mar19|feb22|feb24|apr25> . common/settings.sh
-# Order: beamtimes/<bt>.conf, then the defaults below for every key the conf does not set (a key set in the environment
-# wins over its default). Overrides for tests: BASE, PARAMETERS, INITIAL_PARAMETERS, EXP_TREES, SIM_TREES, SIM_FILL
-# (also over the conf); DRY=1 prints the commands only; ALLOW_MISSING=1 merges trees with jobs missing.
+# The conf of the beam time is read first; the defaults below fill what it does not set.
 REPO=$(cd $(dirname ${BASH_SOURCE[0]})/.. && pwd)
 BEAMTIMES="mar19 feb22 feb24 apr25"
 
@@ -13,7 +11,7 @@ fi
 . ${REPO}/beamtimes/${BEAMTIME}.conf
 
 
-# --- defaults ---------------------------------------------------------------------------------------------------------
+# defaults
 
 # photon trees
 DST_STRIDE=${DST_STRIDE:-1}                          # every DST_STRIDE-th DST of lists/<bt>/dst
@@ -47,7 +45,7 @@ for key in EXPORT_NAME HYDRA_VERSION DSTS_PER_JOB EVENT_BITS VERTEX_Z_MM BEAM_DA
 done
 
 
-# --- event-selection bits (hparticledef.h, Particle::eEventSelect) ----------------------------------------------------
+# event-selection bits (hparticledef.h, Particle::eEventSelect)
 declare -gA EVENT_BIT=([VertexClust]=0x1 [VertexCand]=0x2 [START]=0x4 [NoPileUpSTART]=0x8 [NoFlashMDC]=0x40 [TRIGGER]=0x400
                        [NoVETO]=0x1000 [STARTVETO]=0x2000 [STARTMETA]=0x4000 [NoSTART]=0x10000)
 
@@ -71,7 +69,7 @@ event_mask "${TREE_EVENT_BITS}" TREE_EVENT_MASK || return 1 2> /dev/null || exit
 event_mask "${EVENT_BITS}" EVENT_MASK || return 1 2> /dev/null || exit 1
 
 
-# --- software and locations -------------------------------------------------------------------------------------------
+# software and locations
 
 # Debian 12 container, HADES environment of the hydra version of the conf (cvmfs defall.sh, ROOT 6.36.02)
 SIF=/cvmfs/vae.gsi.de/vae25/containers/user_container-production.sif
@@ -106,7 +104,7 @@ elif [ "${INITIAL_PARAMETERS}" != none ]; then
 fi
 
 
-# --- helpers ----------------------------------------------------------------------------------------------------------
+# helpers
 
 # progress line
 log() {

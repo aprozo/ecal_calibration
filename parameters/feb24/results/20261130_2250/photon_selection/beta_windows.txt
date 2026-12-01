@@ -1,5 +1,5 @@
-# photon beta window: |beta - mean| < 2 sigma; energy bins [MeV]: 0-100-150-200-300-400-550-800-inf; period: beta_periods.txt
-# sector position ebin period mean sigma status (0: own fit, 1: energy-integrated fit of the cell and period, 2: sector window of the period)
+# energy bins [MeV]: 0-100-150-200-300-400-550-800-inf
+# sector position ebin period mean sigma status   status: 0 own fit, 1 cell fit over all energies, 2 sector fit
 0 0 0 0 1.01703 0.03878 2
 0 0 1 0 1.01929 0.03511 2
 0 0 2 0 1.02483 0.03348 2

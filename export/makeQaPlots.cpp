@@ -28,7 +28,6 @@ TString gWorkDirectory, gCorrDirectory, gSimulationFill;
 Int_t gTiePasses = 0;   // tie passes at most (TIE_PASSES)
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // helpers
 
 void styleGraph(TGraph * graph, Int_t color, Int_t marker)
@@ -180,7 +179,6 @@ TFile * openFirstIteration(const char * suffix)
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // 1 convergence
 
 void plotConvergence(TCanvas * canvas, Int_t firstPad)
@@ -251,7 +249,6 @@ void plotConvergence(TCanvas * canvas, Int_t firstPad)
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // 2 cell peaks before / after, status
 
 TH2D * cellMap(TH1D * perCell, const char * name, Double_t minimum, Double_t maximum)
@@ -358,7 +355,6 @@ void plotCells(TCanvas * canvas)
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // 3 sector time dependence
 
 // sector peak vs beam time, <merge> time bins per point
@@ -425,7 +421,6 @@ void plotTime(TCanvas * canvas)
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // 4 non-linearity and the tie
 
 // data / sim - 1 per (E_min, E_max) bin of one tie pass, at the geometric mean of the two bin centres
@@ -475,7 +470,6 @@ void plotNonlinearity(TCanvas * canvas, Int_t firstPad)
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // 5 final peak vs pt, E_min, opening angle; spectra; eta
 
 void plotFinal(TCanvas * canvas, Int_t firstPad, Bool_t withSpectra)
@@ -552,7 +546,6 @@ void plotFinal(TCanvas * canvas, Int_t firstPad, Bool_t withSpectra)
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 
 Int_t makeQaPlots(TString work, TString corr, TString simFill, TString out, TString beamTime, Int_t tiePasses)
 {

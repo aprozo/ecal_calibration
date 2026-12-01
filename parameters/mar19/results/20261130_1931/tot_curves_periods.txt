@@ -1,6 +1,5 @@
-# sector position t_start t_end p0[MeV] p1 p2[1/ns] status   cell ToT curve in [t_start, t_end) (day of year + time of day), replaces
-# tot_curves.txt there (gain period). status: 0 own curve, 4 excluded (p2 = 0: no usable lepton ToT calibration in the window,
-# clusters with this cell not used there; gain_period_exclusions.txt)
+# replaces tot_curves.txt in [t_start, t_end)
+# sector position t_start[day] t_end[day] p0[MeV] p1 p2[1/ns] status   status: 0 own curve, 4 no ToT calibration
 1 154 70.2500 71.5000 -181.9048626 4.257842403 0.00431206 0
 1 155 70.2500 71.5000 -181.0044642 4.458430281 0.0037622 0
 1 156 70.2500 71.5000 -181.1751647 4.56597291 0.00353767 0

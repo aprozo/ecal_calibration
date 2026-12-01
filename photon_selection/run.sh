@@ -20,7 +20,7 @@ HERE=$(cd $(dirname $0) && pwd)
 
 # start of each beta-window period [day of year], one per line
 write_periods() {
-	run "printf '# beta-window periods: start of period 1, 2, ... [day of year]\n' > ${CORR}/beta_periods.txt"
+	run "printf '# start of each period [day of year]\n' > ${CORR}/beta_periods.txt"
 	local periodStart
 	for periodStart in ${BETA_PERIOD_STARTS}; do
 		run "echo ${periodStart} >> ${CORR}/beta_periods.txt"

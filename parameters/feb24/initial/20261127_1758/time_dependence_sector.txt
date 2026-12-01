@@ -1,6 +1,4 @@
-# sector energy scale vs beam time (day of year + time of day), multiplies the cluster energy; relative to the sector mean
-# (pi0 peak of all pairs with a photon in the sector over the whole beam time / peak in the period)
-# sector t_start t_end scale error status   status: 0 fitted, 1 interpolated between fitted neighbours, 2 copied from the nearest fitted period
+# sector t_start[day] t_end[day] scale error status   status: 0 fitted, 1 interpolated, 2 nearest fitted period
 0 58.5000 60.9800 1.00245 0.00218 0
 0 60.9800 61.0200 1.00631 0.00198 0
 0 61.0200 61.0600 0.99827 0.00157 0

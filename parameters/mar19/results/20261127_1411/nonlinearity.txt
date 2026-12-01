@@ -1,4 +1,4 @@
-# E[MeV] f   E = f(E1)*E1, E1 = cluster energy; linear interpolation, constant outside
+# E[MeV] f   E_corrected = f(E)*E, linear interpolation, constant outside
 100 1.00605
 125 1.00557
 150 1.00154

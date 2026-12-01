@@ -1,73 +1,93 @@
-# ECAL π⁰-peak calibration (mar19, feb22, feb24, apr25)
+# HADES ECAL calibration with the π⁰ peak
 
-Iterative π⁰ → γγ calibration of the HADES ECAL for one beam time: per-cell π⁰ factors, sector time scale and a
-non-linearity tied to the simulated true pairs; exported as per-cell ToT curves E = p0 + exp(p1 + p2·ToT) with the
-factors folded in (ROOT file + text tables).
+Calibrates the ECAL energy of one beam time with π⁰ → γγ and writes the result as one ToT curve per cell,
+E = p0 + exp(p1 + p2·ToT). Beam times: `mar19` (Ag+Ag 1.58A GeV), `feb22` (p+p 4.5 GeV), `feb24` and `apr25`
+(Au+Au 0.8A GeV).
 
-## Run (virgo host shell)
+## Quick start
+On the virgo submit node (`ssh virgo`), in the host shell:
 ```bash
-./run.sh mar19                         # all steps (long: nohup ./run.sh mar19 > mar19.log 2>&1 &)
-./run.sh mar19 tie                     # one step
-./run.sh mar19 from tie                # that step and all after it
-DRY=1 ./run.sh mar19                   # print the commands only
+./run.sh feb24                 # whole chain
+./run.sh feb24 tie             # one step
+./run.sh feb24 from tie        # this step and the following ones
+DRY=1 ./run.sh feb24           # only print what would run
 ```
-Steps: `build trees start photons cells timedep sim tie final export qa save` (one line each at the top of `run.sh`).
-Every step folder has a `run.sh` with its usage at the top, callable by hand, e.g.
-```bash
-bash photon_trees/run.sh mar19 exp test               # one DST, 500 events, one batch job
-bash pair_histograms/run.sh mar19 check exp cent=2,7  # one fill -> <BASE>/calwork/check.root
-bash photon_selection/run.sh mar19 exp                # beta windows of the data (sim: of the simulation)
-bash calibration/run.sh mar19 cells                   # pi0 cell iterations
-bash export/run.sh mar19 qa                           # QA plots
+The whole chain takes several hours, so start it with `nohup ./run.sh feb24 > feb24.log 2>&1 &`.
+The programs are compiled by the first step and run in the Debian 12 container; batch jobs go to slurm.
+Any failing program, fit or merge stops the chain with `ERROR: ...`.
+
+## Steps
+| step | what it does |
+|---|---|
+| `build` | compiles the programs with the hydra version of the beam time |
+| `trees` | photon trees from the DSTs (batch) |
+| `start` | starting tables, multiplicity classes, dead and hot cells |
+| `photons` | β window of photons per cell, energy bin and period |
+| `cells` | π⁰ factor per cell, iterated until stable |
+| `timedep` | energy scale of each sector versus beam time |
+| `sim` | the same trees, tables and histograms for the simulation |
+| `tie` | non-linearity: π⁰ peak of the data tied to the simulated one |
+| `final` | check with all corrections |
+| `export` | ToT curves and tables as text and ROOT file |
+| `qa` | control plots, `qa_summary.pdf` |
+| `save` | copies the result into `parameters/<beam time>/` |
+
+## Where things are
 ```
-Overrides (environment): `INITIAL_PARAMETERS=<beam time> | <path to a set> | none` (starting tables, default
-`parameters/<beam time>/initial/latest`); for tests `BASE=<lustre dir>` (outputs), `EXP_TREES=<list>`, `SIM_TREES=<list>`
-(fills on a few parts), `PARAMETERS=<dir>` (save), `SIM_FILL=<file>`; `ALLOW_MISSING=1` (merge trees with jobs missing).
-A failing program, fit or merge stops the step with `ERROR: ...`.
-Beam times with different hydra versions (mar19 7.3, others 7.4) share the program builds: run them one after the other.
+run.sh                  the chain
+beamtimes/<bt>.conf     settings of a beam time
+common/settings.sh      defaults of all settings, paths, shell helpers
+lists/<bt>/             DST lists per day, lists of the photon trees
+photon_trees/           DST -> photon tree (batch)
+pair_histograms/        photon trees -> pair mass histograms (batch)
+photon_selection/       β windows
+calibration/            fits: cell factors, time dependence, non-linearity
+export/                 tables, ROOT file, QA plots
+parameters/<bt>/results/latest   the calibration to use
+parameters/<bt>/initial/latest   starting point of the next run
+```
+Every step folder has its own `run.sh` (usage in its first lines) and can be called by hand.
+Job outputs go to `/lustre/hades/user/$USER/ecal_calibration/<bt>` (`BASE`): trees, `calwork/` (histograms, fit
+summaries), `calibration/` (tables in use), `parameters/` (export and QA).
 
-## Layout
-- `beamtimes/<bt>.conf`: `EXPORT_NAME`, `HYDRA_VERSION`, `HYDRA_PARAM_FILE` (base HEmcCalPar) or `TOT_BASE_FILE` +
-  `TOT_GAIN_PERIODS_FILE` (mar19), trees (`DST_STRIDE`, `DSTS_PER_JOB`, `JOBS_PER_PART`, `TREE_EVENT_BITS`), selection
-  (`EVENT_BITS`, `VERTEX_Z_MM`, `BEAM_DAYS`, `BETA_PERIOD_STARTS`, `MULT_CLASSES`, `SOFT_CELL_ALPHA`, `CELL_THRESHOLD_MEV`),
-  simulation (`SIM_DEPTH_FRACTION`, `SIM_DST_DIR` + `SIM_DST_PATTERN` + `SIM_DST_MAX` + `SIM_DSTS_PER_JOB`, or
-  `SIM_CONVERT_LIST` + `SIM_TREES_PER_JOB`). Event bits by name (`TRIGGER VertexClust ...`, hparticledef.h).
-- `common/`: `settings.sh` (defaults with units: iterations, tolerances, job sizes, cell settings; locations; bash
-  helpers), `PhotonTree.h`, `CalibrationTools.h`, `BeamTime.h`.
-- `lists/<bt>/dst/day_<ddd>.list` (DSTs), `lists/<bt>/trees/data.list`, `simulation.list` (mar19, feb22: written by the
-  tree step; feb24, apr25: point to the existing trees under `auau800/<bt>` and the SMASH trees under
-  `auau800/eta_peak_study`, the apr25 list a copy of feb24).
-- `photon_trees/` (`makePhotonTrees`, batch), `pair_histograms/` (`fillHistograms`, batch), `photon_selection/` (`betaWindows`: β windows per cell × energy × period, `BETA_PERIOD_STARTS` of the conf → `beta_windows.txt`), `calibration/`
-  (`calibration`: fit steps), `export/` (`exportCalibration`: HEmcCalPar ASCII, tables, QA). Batch folders hold the
-  HADES `sendScript.sh` / `jobScript_SL.sh`; each folder has its `Makefile`.
-- `parameters/<bt>/initial/<date>/` + `latest`: starting tables (π⁰ factors, sector time scale, non-linearity; soft-cell
-  settings always from the conf). `parameters/<bt>/results/<date>/` + `latest`: exported tables, ROOT file and `qa_summary.pdf` of a finished
-  run (files above 1 MB stay on lustre). Both written by the step `save`.
+## Result
+`parameters/<bt>/results/latest/`:
 
-## Outputs on lustre (`BASE` of the conf)
-`calibration/` (tables of the running calibration), `calwork/` (fills, fit summaries, `history/<stage>`), `trees_*`,
-`sub/` (job snapshots), `parameters/<EXPORT_NAME>.root` and `<EXPORT_NAME>/`: ToT curves `hToTPar0..2` / `tot_curves.txt` (per
-HEmcCalPar version, or mar19 per gain period: `tot_curves_periods.txt`), `hSectorTimeScale_sec<s>` /
-`time_dependence_sector.txt`, `gNonlinearity` / `nonlinearity.txt`, `hCellStatus` / `cell_status.txt` (information only,
-no cell is excluded), mar19 `cell_energy.txt` (soft-cell α, cell threshold); QA in `parameters/qa/`.
+| file | content |
+|---|---|
+| `tot_curves.txt` | p0, p1, p2 per cell, π⁰ factor included |
+| `tot_curves_periods.txt` | mar19: curves per gain period |
+| `time_dependence_sector.txt` | sector scale versus beam time, multiplies the cluster energy |
+| `nonlinearity.txt` | f(E), multiplies the cluster energy |
+| `photon_selection/beta_windows.txt` | β window per cell, energy bin and period |
+| `pi0_cell_factors.txt` | π⁰ factor per cell alone |
+| `cell_status.txt` | dead and hot cells, for information (no cell is excluded) |
+| `hydra/EmcCalPar_*.txt` | HEmcCalPar ASCII with the cell factors, for a DST production |
+| `<name>.root` | the same tables as histograms |
+
+Cells are numbered as in HEmcCalPar: sector 0–5, position 0–162.
+
+## Settings
+`beamtimes/<bt>.conf` holds what differs between beam times: hydra version, parameter file, event selection
+(`EVENT_BITS`, bit names of `hparticledef.h`), target range, beam days, β periods and the simulation.
+Everything else (iteration limits, tolerances, job sizes) has a default with its unit in `common/settings.sh`;
+a conf can override any of them.
+
+For a test on a few files, set in the environment: `BASE=<dir>` (outputs), `EXP_TREES=<list>`, `SIM_TREES=<list>`,
+`PARAMETERS=<dir>` (where `save` writes). `INITIAL_PARAMETERS=none` starts from scratch instead of
+`parameters/<bt>/initial/latest`.
 
 ## Method
-Photons: event selection of the conf, no RPC match, EMC match quality > 5, β window per cell × energy × period,
-E > 100 MeV, opening angle > 8°; mixed events per (multiplicity, vertex, photon multiplicity). Cell factors:
-c → c·m_π⁰/m_cell until the median |change| < 0.2 % (`CELL_TOLERANCE`; relative when starting from initial parameters); cells without a
-stable fit get the row median of the sector, else the sector median. Sector time scale in 29-min bins merged to 0.3 MeV.
-Energy scale: π⁰ peak per (E_min, E_max) tied to the simulated true pairs, each pass followed by a relative cell
-iteration, until |d(E)| < 0.3 % (`TIE_TOLERANCE`, at most `TIE_PASSES` = 6); without a simulation the chain stops at `sim`.
-Simulations: mar19 the simulation of the Ag+Ag analysis (official gen6 SMASH events, DSTs with the data ECAL cluster
-finder, shower depth added; its photon trees converted), feb24/apr25 the existing feb24 SMASH DSTs (hydra-default cluster finder, as the data),
-feb22 the official gen4 SMASH p+p production. mar19 cell energies from the lepton ToT calibration of the Ag+Ag analysis
-with its gain periods, soft-cell α = 0.15.
+- Photons: neutral clusters with E > 100 MeV inside the β window; pairs with an opening angle above 8°;
+  background from mixed events.
+- Cell factors: c → c·m(π⁰)/m(cell) until the median change is below 0.2 %. Cells without a stable fit get the
+  median of their row or sector.
+- Time dependence: π⁰ peak per sector in time bins, relative to the sector mean.
+- Non-linearity: the π⁰ peak in bins of the two photon energies is compared with true pairs of the simulation
+  and the energy scale is corrected until they agree within 0.3 %.
+- Simulation: SMASH. mar19 uses the trees of the Ag+Ag analysis, feb22 the official p+p production, feb24 the
+  existing feb24 DSTs. apr25 has no simulation of its own and uses the feb24 one.
 
-## Renamed keys (old → new)
-`NAME` → `EXPORT_NAME`, `PARAMS` → `HYDRA_PARAM_FILE`, `STRIDE`/`FILES_PER_JOB`/`PART_JOBS` → `DST_STRIDE`/`DSTS_PER_JOB`/
-`JOBS_PER_PART`, `SIM_FILES_PER_JOB`/`SIM_CONVERT_PER` → `SIM_DSTS_PER_JOB`/`SIM_TREES_PER_JOB`, `SIMLIST` →
-`SIM_DST_DIR` + `SIM_DST_PATTERN` + `SIM_DST_MAX`, `SIMFILL` → `SIM_FILL`, `TREES` → `EXP_TREES`/`SIM_TREES`, `VZ_RANGE` →
-`VERTEX_Z_MM`, `BEAM_RANGE` → `BEAM_DAYS`, `BETA_PERIODS` → `BETA_PERIOD_STARTS`, `CELL_CLASSES=2,7` → `MULT_CLASSES="2 7"`,
-`SIM_DEPTH` → `SIM_DEPTH_FRACTION`, `LOW_CELL_ALPHA`/`CELL_THRESHOLD` → `SOFT_CELL_ALPHA`/`CELL_THRESHOLD_MEV`,
-`TOT_BASE`/`TOT_BASE_PERIODS` → `TOT_BASE_FILE`/`TOT_GAIN_PERIODS_FILE`, `TREE_KEEP`/`EVENT_SEL` (hex) →
-`TREE_EVENT_BITS`/`EVENT_BITS` (bit names). `BASE` defaults to `/lustre/hades/user/$USER/ecal_calibration/<bt>`.
+## Notes
+- mar19 is built with hydra 7.3, the others with 7.4, and they share the build folders: run one beam time at a time.
+- The tree step is skipped while `lists/<bt>/trees/data.list` exists; remove the list to remake the trees.

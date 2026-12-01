@@ -18,7 +18,6 @@
 #include <vector>
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // constants
 
 // ECAL: 6 sectors x 163 cells, cell id = 163*sector + position (hydra HEmcCalPar mounting position 0..162)
@@ -46,7 +45,6 @@ const Double_t kBetaEnergyEdges[kBetaEnergyBins + 1] = { 0, 100, 150, 200, 300, 
 const Int_t kMixingDepth = 5;
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // text tables and small helpers
 
 typedef std::vector<std::vector<Double_t>> Table;
@@ -164,7 +162,6 @@ TObject * getObject(TFile * file, const char * name)
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // Correction tables (text files in one directory) and the photon energy built from them. A missing file = no correction.
 //   data: E = f(E0) * E0,  E0 = g(sector, t) * sum_k c(cell_k) * E_cell(k)
 //         E_cell = DST cell energy, or with an own ToT base (tot_base.txt): p0 + exp(p1 + p2*ToT)
@@ -313,7 +310,6 @@ public:
 };
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // pi0 peak fits
 
 struct Peak {

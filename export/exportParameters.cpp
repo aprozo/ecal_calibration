@@ -1,25 +1,18 @@
 // Export of the calibration.
 //
-// 1. HEmcCalPar ASCII of the DST production with the pi0 cell factors folded in:
 //   exportCalibration hydra <allParam.root> <dst_day1.root,dst_day2.root,...> <corr dir> <out dir> <name> <beam time>
-// One DST per day selects the HEmcCalPar version of its run; consecutive days with the same version form a period.
-// Writes <out>/EmcCalPar_<name>.txt (one version) or EmcCalPar_<name>_p<n>.txt (several), and <out>/tot_periods.txt.
-// Per cell, with the factor c:  E = AdcPar0 + exp(AdcPar1 + AdcPar2*TdcSlope*ToT) -> c*E:  AdcPar0' = c*AdcPar0,
-// AdcPar1' = AdcPar1 + ln c; the time walk (feb22+) uses the same E: Twc1' = Twc1/c, Twc2' = Twc2*sqrt(c) keep it unchanged
-// (exact below the 600 MeV cap of the walk energy).
+// HEmcCalPar ASCII with the pi0 cell factor c folded in, one file per HEmcCalPar version of the beam time
+// (one DST per day selects the version): AdcPar0 -> c*AdcPar0, AdcPar1 -> AdcPar1 + ln c,
+// time walk unchanged with Twc1 -> Twc1/c, Twc2 -> Twc2*sqrt(c).
 //
-// 2. Calibration parameters for offline analyses and the private hydra libEmc (EcalPi0PeakCalibration.h):
 //   exportCalibration tables <corr dir> <hydra dir with tot_periods.txt> <out>/<name>
-// Writes the text directory <out> and <out>.root (made from the text tables, so both give identical numbers):
-//   tot_curves.txt / hToTPar0..2               E_cell = p0 + exp(p1 + p2*ToT), ToT = HEmcCal::getWidth, pi0 factor c folded in:
-//                                              p0 = c*AdcPar0, p1 = AdcPar1 + ln c, p2 = AdcPar2*TdcSlope
-//   several HEmcCalPar versions:               tot_curves.txt / hToTPar0..2 = first one; tot_curves_p<n>.txt / hToTPar<k>_p<n>
-//                                              per version, tot_periods.txt / hToTPeriodStart = first day of each version
-//   own ToT base (tot_base.txt in the corr dir, mar19): c folded in here; tot_curves_periods.txt / ntToTPeriods (gain periods
-//                                              per cell), cell_energy.txt / lowCellAlpha, cellThreshold (non-leading cells)
-//   time_dependence_sector.txt / hSectorTimeScale_sec<s>
-//   nonlinearity.txt / gNonlinearity
-//   cell_status.txt / hCellStatus             information only: 0 own pi0 fit, 1 median factor, 2 dead, 3 hot
+// Text tables in <out> and the same numbers in <out>.root:
+//   tot_curves.txt              hToTPar0..2        (tot_curves_p<n>.txt, hToTPar<k>_p<n> per HEmcCalPar version)
+//   tot_curves_periods.txt      ntToTPeriods       gain periods of the own ToT base (mar19)
+//   cell_energy.txt             lowCellAlpha, cellThreshold (mar19)
+//   time_dependence_sector.txt  hSectorTimeScale_sec<s>
+//   nonlinearity.txt            gNonlinearity
+//   cell_status.txt             hCellStatus
 #include "../common/CalibrationTools.h"
 #include "../common/BeamTime.h"
 #include "hades.h"
@@ -38,7 +31,6 @@
 #include "TObjString.h"
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // 1. HEmcCalPar ASCII
 
 // HEmcCalPar of one cell
@@ -154,7 +146,7 @@ Int_t exportHydra(TString parFile, TString dsts, TString corr, TString outDir, T
 	// one ASCII file per period
 	gSystem->mkdir(outDir, kTRUE);
 	std::ofstream periodList((outDir + "/tot_periods.txt").Data());
-	periodList << "# HEmcCalPar versions of the beam time: period first_day run file\n";
+	periodList << "# period first_day run file\n";
 	for (size_t index = 0; index < periods.size(); index++) {
 		const ParameterPeriod & period = periods[index];
 		TString fileName = Form("EmcCalPar_%s.txt", name.Data());
@@ -164,7 +156,7 @@ Int_t exportHydra(TString parFile, TString dsts, TString corr, TString outDir, T
 		std::ofstream out((outDir + "/" + fileName).Data());
 		out << "##############################################################################\n"
 		       "# Class:   HEmcCalPar\n";
-		out << Form("# Context: %s, version for run %d (from day %.0f), with the pi0-peak cell factors of %s\n", gSystem->BaseName(parFile), period.run, period.day, corr.Data());
+		out << Form("# Context: %s, run %d (from day %.0f), with pi0 cell factors\n", gSystem->BaseName(parFile), period.run, period.day);
 		out << "# sector(0...5)   position(0...162)   TdcSlope  TdcOffset  AdcPar0  AdcPar1  AdcPar2  Twc0  Twc1  Twc2\n"
 		       "##############################################################################\n[EmcCalPar]\n";
 		for (Int_t cell = 0; cell < kCells; cell++) {
@@ -181,7 +173,6 @@ Int_t exportHydra(TString parFile, TString dsts, TString corr, TString outDir, T
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // 2. parameters for offline analyses
 
 // table of the export; a missing file is reported
@@ -203,7 +194,7 @@ void writeToTCurves(const TString & fileName, const ParameterVersion & version, 
 	std::ofstream out(fileName.Data());
 	TString versionText = "";
 	if (multipleVersions) versionText = Form("; HEmcCalPar version from day %.0f", version.day);
-	out << "# sector position p0[MeV] p1 p2[1/ns]   E_cell = p0 + exp(p1 + p2*ToT), ToT = HEmcCal::getWidth() [ns], pi0 factor folded in" << versionText << "\n";
+	out << "# sector position p0[MeV] p1 p2[1/ns]   E = p0 + exp(p1 + p2*ToT)" << versionText << "\n";
 
 	// sector position TdcSlope TdcOffset AdcPar0 AdcPar1 AdcPar2 ...
 	for (const std::vector<Double_t> & row : readExportTable(version.file, "[EmcCalPar]")) {
@@ -284,9 +275,8 @@ Int_t exportParameters(TString corr, TString hydraDir, TString out)
 		if (!gSystem->AccessPathName(corr + "/gain_period_exclusions.txt")) gSystem->CopyFile(corr + "/gain_period_exclusions.txt", out + "/gain_period_exclusions.txt", kTRUE);
 
 		std::ofstream periodsTable((out + "/tot_curves_periods.txt").Data());
-		periodsTable << "# sector position t_start t_end p0[MeV] p1 p2[1/ns] status   cell ToT curve in [t_start, t_end) (day of year + time of day), replaces\n"
-		                "# tot_curves.txt there (gain period). status: 0 own curve, 4 excluded (p2 = 0: no usable lepton ToT calibration in the window,\n"
-		                "# clusters with this cell not used there; gain_period_exclusions.txt)\n";
+		periodsTable << "# replaces tot_curves.txt in [t_start, t_end)\n"
+		                "# sector position t_start[day] t_end[day] p0[MeV] p1 p2[1/ns] status   status: 0 own curve, 4 no ToT calibration\n";
 		for (const std::vector<Double_t> & row : readExportTable(corr + "/tot_base_periods.txt")) {
 			if (row.size() < 7) continue;
 			const Double_t cellFactor = factor[(Int_t) row[0] * kCellsPerSector + (Int_t) row[1]];
@@ -299,8 +289,8 @@ Int_t exportParameters(TString corr, TString hydraDir, TString out)
 		const Double_t alpha = requiredValue(corr + "/low_cell_alpha.txt");
 		const Double_t threshold = requiredValue(corr + "/cell_threshold.txt");
 		std::ofstream cellEnergy((out + "/cell_energy.txt").Data());
-		cellEnergy << "# non-leading cells: E -> E*(1 - alpha*(1 - E/150)) below 150 MeV (soft-cell correction), then dropped below the threshold\n"
-		              "# (threshold on E after the pi0 factor)\n# alpha threshold[MeV]\n";
+		cellEnergy << "# non-leading cells: E*(1 - alpha*(1 - E/150)) below 150 MeV, dropped below the threshold\n"
+		              "# alpha threshold[MeV]\n";
 		cellEnergy << Form("%.4g %.4g\n", alpha, threshold);
 	}
 
@@ -309,20 +299,20 @@ Int_t exportParameters(TString corr, TString hydraDir, TString out)
 		if (row.size() >= 3) status[(Int_t) row[0] * kCellsPerSector + (Int_t) row[1]] = (Int_t) row[2];
 	}
 	std::ofstream statusTable((out + "/cell_status.txt").Data());
-	statusTable << "# sector position status   INFORMATION ONLY, NOT APPLIED: 0 own pi0 fit, 1 median pi0 factor (no stable own fit), 2 dead, 3 hot\n";
+	statusTable << "# sector position status   not applied; 0 own pi0 fit, 1 median factor, 2 dead, 3 hot\n";
 	for (Int_t cell = 0; cell < kCells; cell++) statusTable << cell / kCellsPerSector << " " << cell % kCellsPerSector << " " << status[cell] << "\n";
 	statusTable.close();
 
 	// sector time dependence and non-linearity
 	std::ofstream timeTable((out + "/time_dependence_sector.txt").Data());
-	timeTable << "# sector t_start t_end scale   sector energy scale vs beam time (day of year + time of day); 1 outside\n";
+	timeTable << "# sector t_start[day] t_end[day] scale   1 outside\n";
 	for (const std::vector<Double_t> & row : readExportTable(corr + "/time_dependence_sector.txt")) {
 		if (row.size() >= 4) timeTable << Form("%d %.4f %.4f %.5f\n", (Int_t) row[0], row[1], row[2], row[3]);
 	}
 	timeTable.close();
 
 	std::ofstream nonlinearityTable((out + "/nonlinearity.txt").Data());
-	nonlinearityTable << "# E[MeV] f   E = f(E1)*E1, E1 = cluster energy; linear interpolation, constant outside\n";
+	nonlinearityTable << "# E[MeV] f   E_corrected = f(E)*E, linear interpolation, constant outside\n";
 	for (const std::vector<Double_t> & row : readExportTable(corr + "/nonlinearity.txt")) {
 		if (row.size() >= 2) nonlinearityTable << Form("%.6g %.6g\n", row[0], row[1]);
 	}

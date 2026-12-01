@@ -11,7 +11,6 @@
 #include "TDecompChol.h"
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // Gain periods of an own ToT base (mar19 lepton calibration).
 // Input tot_base_periods_orig.txt: sector position t0 t1 a0 a1 a2 (cell curve in [t0, t1)). Windows with a2 = 0 have no
 // usable lepton ToT calibration: status 4, photons with the cell are not used there; they are listed.
@@ -24,11 +23,9 @@ Int_t gainPeriods(TString corr)
 	}
 
 	std::ofstream out((corr + "/tot_base_periods.txt").Data());
-	out << "# gain periods of the own ToT base: cell curve in [t0, t1)\n"
-	       "# sector position t0 t1 a0 a1 a2 status   status: 0 own curve, 4 excluded (no usable lepton ToT calibration in the window)\n";
+	out << "# sector position t0 t1 a0 a1 a2 status   status: 0 own curve, 4 no ToT calibration\n";
 	std::ofstream excluded((corr + "/gain_period_exclusions.txt").Data());
-	excluded << "# INFORMATION: cell windows excluded (photons with the cell dropped there): lepton ToT calibration\n"
-	            "# unusable (a2 = 0 in the gain-period table of the lepton fit)\n# sector position t0 t1\n";
+	excluded << "# cell windows without a ToT calibration\n# sector position t0 t1\n";
 
 	Int_t nOwn = 0, nExcluded = 0;
 	Double_t cellDays = 0;
@@ -49,7 +46,6 @@ Int_t gainPeriods(TString corr)
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // Multiplicity classes: deciles of the TOF+RPC hit multiplicity of the selected events.
 
 Int_t fitCentrality(TString fillFile, TString corr, Bool_t sim)
@@ -59,8 +55,8 @@ Int_t fitCentrality(TString fillFile, TString corr, Bool_t sim)
 	const Double_t total = hMult->Integral(1, hMult->GetNbinsX());
 
 	std::ofstream out((corr + (sim ? "/centrality_sim.txt" : "/centrality.txt")).Data());
-	out << "# multiplicity classes: deciles of the TOF+RPC hit multiplicity (getSumTofMultCut + getSumRpcMultHitCut) of the selected events\n"
-	       "# class  lowest multiplicity of the class  (class 0 = highest multiplicity; fractions of the selected PT3 events, not of the cross section)\n";
+	out << "# deciles of the TOF+RPC hit multiplicity of the selected events, class 0 = highest\n"
+	       "# class lowest_multiplicity\n";
 
 	// from the highest multiplicity down: a new class every 10 % of the events
 	Double_t sum = 0;
@@ -79,7 +75,6 @@ Int_t fitCentrality(TString fillFile, TString corr, Bool_t sim)
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // Cells with an unusual photon occupancy (information only, not applied).
 // Reference: median of the same row over the sectors with data (occupancy depends on the polar angle).
 // status 2: dead (< 0.2 x row median of clusters > 100 MeV), 3: hot (> 3 x row median).
@@ -100,8 +95,8 @@ Int_t fitCellStatus(TString fillFile, TString corr)
 	}
 
 	std::ofstream out((corr + "/cell_status.txt").Data());
-	out << "# INFORMATION ONLY, NOT APPLIED: cells with an unusual occupancy (all cells are calibrated and used)\n"
-	       "# sector position status occupancy row_median   status 2: dead (< 0.2 x row median of clusters > 100 MeV), 3: hot (> 3 x row median)\n";
+	out << "# not applied; status: 2 dead (< 0.2 x row median), 3 hot (> 3 x row median)\n"
+	       "# sector position status occupancy row_median\n";
 
 	Int_t nDead = 0, nHot = 0;
 	for (Int_t id = 0; id < kCells; id++) {
@@ -124,7 +119,6 @@ Int_t fitCellStatus(TString fillFile, TString corr)
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // One pi0-peak iteration of the cell factors.
 // c_new = c_old * target / m_cell (m_cell: peak of the pairs with the cell as leading cell of either photon).
 // target: m_pi0, or (relative) the median cell peak, a relative calibration that keeps the absolute scale.
@@ -207,9 +201,7 @@ Int_t fitCellFactors(TString fillFile, TString corr, TString summaryFile, Bool_t
 
 	// table; cells without a stable fit get the row median, else the sector median
 	std::ofstream out((check ? TString("/dev/null") : corr + "/pi0_cell_factors.txt").Data());
-	out << "# pi0-peak factor per cell, multiplies the DST cell energy (HEmcCal::getEnergy)\n"
-	       "# cell = hydra mounting position 0..162 (HEmcCalPar ASCII 'position'), id = 163*sector + position\n"
-	       "# sector position factor status pairs   status: 0 own peak fit, 1 row median of the sector, 2 sector median (no stable fit)\n";
+	out << "# sector position factor status pairs   status: 0 own fit, 1 row median, 2 sector median\n";
 
 	Int_t nFitted = 0, nRow = 0, nSector = 0;
 	for (Int_t id = 0; id < kCells; id++) {
@@ -250,7 +242,6 @@ Int_t fitCellFactors(TString fillFile, TString corr, TString summaryFile, Bool_t
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // Sector energy scale vs beam time.
 // Scale = sector peak over the whole beam time / peak in the period. Consecutive 29-min bins are merged until the peak is
 // known to < 0.3 MeV; periods with a peak error > 1 MeV are interpolated between fitted neighbours (or copied).
@@ -275,9 +266,7 @@ Int_t fitTimeDependence(TString fillFile, TString corr, TString summaryFile)
 	TH2D * hScale = (TH2D *) hPeak->Clone("hScale");
 
 	std::ofstream out((corr + "/time_dependence_sector.txt").Data());
-	out << "# sector energy scale vs beam time (day of year + time of day), multiplies the cluster energy; relative to the sector mean\n"
-	       "# (pi0 peak of all pairs with a photon in the sector over the whole beam time / peak in the period)\n"
-	       "# sector t_start t_end scale error status   status: 0 fitted, 1 interpolated between fitted neighbours, 2 copied from the nearest fitted period\n";
+	out << "# sector t_start[day] t_end[day] scale error status   status: 0 fitted, 1 interpolated, 2 nearest fitted period\n";
 
 	for (Int_t sector = 0; sector < 6; sector++) {
 		// reference: whole beam time
@@ -373,7 +362,6 @@ Int_t fitTimeDependence(TString fillFile, TString corr, TString summaryFile)
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // Simulation energy scale on the true-photon-energy scale:
 //   pass 1: E_DST / E_true per cell (primary photons 150-600 MeV)
 //   pass 2: response vs reconstructed energy (after the cell scale)
@@ -418,8 +406,8 @@ Int_t fitSimulationCellScale(TFile * fill, TString corr)
 	}
 
 	std::ofstream out((corr + "/sim_cell_scale.txt").Data());
-	out << "# simulation: E_DST / E_true per cell (peak of the ratio, primary photons 150-600 MeV); cell energies are divided by it\n"
-	       "# sector position scale status (0 fitted, 1 sector median)\n";
+	out << "# simulation, E_DST / E_true per cell\n"
+	       "# sector position scale status   status: 0 fitted, 1 sector median\n";
 	for (Int_t id = 0; id < kCells; id++) {
 		const Int_t sector = id / kCellsPerSector;
 		const Bool_t fitted = scale[id] != 0;
@@ -439,7 +427,7 @@ Int_t fitSimulationResponse(TFile * fill, TString corr)
 	TH2F * hResponse = (TH2F *) getObject(fill, "hResp");
 
 	std::ofstream out((corr + "/sim_response.txt").Data());
-	out << "# simulation: response correction vs reconstructed cluster energy (1 / peak of E/E_true of primary photons, after the cell scale)\n"
+	out << "# simulation, E_true / E_rec after the cell scale\n"
 	       "# E_rec[MeV] factor error\n";
 
 	Int_t nPoints = 0;
@@ -466,7 +454,6 @@ Int_t fitSimulation(TString fillFile, TString corr, Int_t pass)
 }
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // Energy scale tied to the simulation.
 // Data / simulation pi0 peak per (E_min, E_max) bin: r = m_data / m_sim - 1, fitted with d(E) = p0 + p1 x + p2 x^2,
 // x = ln(E / 300 MeV), each pair bin entering at the mean of x(E_min) and x(E_max). One pass from the applied curve:
@@ -565,9 +552,7 @@ Int_t fitEnergyScale(TString dataFile, TString simFile, TString corr, TString su
 
 	// tied curve
 	std::ofstream out((corr + "/nonlinearity_sim.txt").Data());
-	out << "# non-linearity tied to the simulated true-pair pi0 peak per (E_min, E_max) (simulation on the true-photon-energy scale),\n"
-	       "# one pass from the applied curve (nonlinearity.txt): f_sim(E) = f(E) / (1 + d(E f(E))); constant outside the measured range\n";
-	out << Form("# measured range %.0f - %.0f MeV (geometric bin centres of E_min and E_max)\n# E[MeV] f_sim  f_sim/f - 1\n", energyLow, energyHigh);
+	out << Form("# measured range %.0f - %.0f MeV, constant outside\n# E[MeV] f  change\n", energyLow, energyHigh);
 
 	TGraphErrors * gTied = new TGraphErrors();
 	gTied->SetName("gNonlinSim");

@@ -1,6 +1,4 @@
-# pi0-peak factor per cell, multiplies the DST cell energy (HEmcCal::getEnergy)
-# cell = hydra mounting position 0..162 (HEmcCalPar ASCII 'position'), id = 163*sector + position
-# sector position factor status pairs   status: 0 own peak fit, 1 row median of the sector, 2 sector median (no stable fit)
+# sector position factor status pairs   status: 0 own fit, 1 row median, 2 sector median
 0 0 1.00000 2 0
 0 1 1.00000 2 0
 0 2 1.00000 2 0

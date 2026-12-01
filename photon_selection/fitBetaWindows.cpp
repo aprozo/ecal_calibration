@@ -3,7 +3,6 @@
 #include "TH3F.h"
 
 
-// ---------------------------------------------------------------------------------------------------------------------
 // Photon beta windows per cell x energy bin x beam-time period. Window: |beta - mean| < 2 sigma. A cell without its own
 // peak in an energy bin takes its energy-integrated window, else the window of its sector in that energy bin.
 
@@ -49,8 +48,8 @@ Int_t fitBetaWindows(TString fillFile, TString corr, Bool_t sim)
 	const Int_t nPeriods = hBeta->GetNbinsY() / kBetaEnergyBins;
 
 	std::ofstream out((corr + (sim ? "/beta_windows_sim.txt" : "/beta_windows.txt")).Data());
-	out << "# photon beta window: |beta - mean| < 2 sigma; energy bins [MeV]: 0-100-150-200-300-400-550-800-inf; period: beta_periods.txt\n"
-	       "# sector position ebin period mean sigma status (0: own fit, 1: energy-integrated fit of the cell and period, 2: sector window of the period)\n";
+	out << "# energy bins [MeV]: 0-100-150-200-300-400-550-800-inf\n"
+	       "# sector position ebin period mean sigma status   status: 0 own fit, 1 cell fit over all energies, 2 sector fit\n";
 	Int_t nOwn = 0, nIntegrated = 0, nSector = 0, nEmpty = 0;
 
 	for (Int_t period = 0; period < nPeriods; period++) {

@@ -1,4 +1,4 @@
-# sector t_start t_end scale   sector energy scale vs beam time (day of year + time of day); 1 outside
+# sector t_start[day] t_end[day] scale   1 outside
 0 58.5000 60.9800 1.00099
 0 60.9800 61.0200 1.00542
 0 61.0200 61.0600 0.99736

@@ -1,4 +1,4 @@
-# sector position status   INFORMATION ONLY, NOT APPLIED: 0 own pi0 fit, 1 median pi0 factor (no stable own fit), 2 dead, 3 hot
+# sector position status   not applied; 0 own pi0 fit, 1 median factor, 2 dead, 3 hot
 0 0 1
 0 1 1
 0 2 1

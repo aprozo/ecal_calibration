@@ -1,0 +1,6 @@
+# start of each period [day of year]
+68
+74.4
+82.5
+88.48
+90.75

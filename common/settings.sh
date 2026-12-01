@@ -130,8 +130,7 @@ run() {
 	fi
 }
 
-# command string in the Debian 12 container with the HADES environment (directly if already inside one);
-# pipefail: a program piped into a filter keeps its own exit status
+# command string in the Debian 12 container with the HADES environment (directly if already inside one)
 in_container() {
 	local setup=". ${DEFALL} > /dev/null 2>&1; set -o pipefail"
 	if [ -n "${APPTAINER_CONTAINER}${SINGULARITY_CONTAINER}" ]; then
@@ -167,8 +166,7 @@ wait_for_jobs() {
 	done
 }
 
-# build the program of a step folder with the hydra of this beam time (if missing or built with another version);
-# the installed program is removed first: a failed build cannot leave an old one
+# build the program of a step folder with the hydra of this beam time (if missing or built with another version)
 build_program() {
 	local folder=$1
 	local program=$(awk '/^APP_NAME/ { print $3 }' ${folder}/Makefile)
@@ -186,7 +184,7 @@ build_program() {
 	log "built ${program} (hydra ${HYDRA_VERSION})"
 }
 
-# submit the jobs of FILELIST with the sendScript.sh of a step folder (its configuration comes from the environment)
+# submit the jobs of FILELIST with the sendScript.sh of a step folder (configuration in the environment)
 submit_jobs() {
 	local folder=$1
 	if [ "${DRY}" = 1 ]; then

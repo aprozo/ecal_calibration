@@ -1,9 +1,8 @@
 #!/bin/bash
 
-# This is the generic jobscript to run jobs on the batch farm (SLURM job array).
-#   jobScript_SL.sh <job array file> <log dir>      (submitted by sendScript.sh)
-# The script supports up to 8 parameters per job array line: par1 environment script, par2 executable,
-# par3 input file list, par4 output file, par5 number of events, par6-par8 optional.
+# This is the generic jobscript to run jobs on GridEngine
+#
+# The script supports up to 7 parameters.
 #
 # The user specific part of the script is indicated below.
 
@@ -68,16 +67,15 @@ case "$#" in
     par4=$4
     par5=$5
     par6=$6
-    par7=$7
     par8=$8
     ;;
-*) echo "Unsupported number of arguments"
+*) echo "Unsupported number of arguments" 
    echo "Usage : jobScript.sh par1 [par2] [par2] [par3] [par4] [par5] [par6] [par7] [par8]"
    exit
    ;;
 esac
 
-    echo ""
+    echo ""               
     echo "--------------------------------"
     echo "SLURM_JOBID        : " $SLURM_JOBID
     echo "SLURM_ARRAY_JOB_ID : " $SLURM_ARRAY_JOB_ID
@@ -85,13 +83,13 @@ esac
     echo "--------------------------------"
     echo ""
 
-    pathoutputlog=$par2
+    pathoutputlog=$par2 
     jobarrayFile=$par1
 
     # map back params for the job
     input=$(awk "NR==$SLURM_ARRAY_TASK_ID" $jobarrayFile)   # get all params for this job
-
-
+    
+    
     par1=$(echo $input | cut -d " " -f1)
     par2=$(echo $input | cut -d " " -f2)
     par3=$(echo $input | cut -d " " -f3)
@@ -116,7 +114,7 @@ esac
     host=$(hostname)
 
     date $format
-    echo ""
+    echo ""               
     echo "--------------------------------"
     echo "RUNNING ON HOST : " $host
     echo "WORKING DIR     : " $(pwd)
@@ -124,9 +122,9 @@ esac
     echo "DISK USAGE /tmp :"
     df -h /tmp
     echo "--------------------------------"
-
-
-    echo ""
+    
+    
+    echo ""               
     echo "--------------------------------"
     echo "par1 = ${par1}"
     echo "par2 = ${par2}"
@@ -143,17 +141,17 @@ esac
 
     echo ""
     echo "--------------------------------"
-    echo " DEBUG INFO"
+    echo " DEBUG INFO"                     
     echo "==> Kernel version information :"
-    uname -a
+    uname -a                               
     echo "==> C compiler that built the kernel:"
-    cat /proc/version
-    echo "==> load on this node:"
-    mpstat -P ALL
-    echo "==> actual compiler is"
-    gcc -v
-    echo "--------------------------------"
-    echo ""
+    cat /proc/version                           
+    echo "==> load on this node:"               
+    mpstat -P ALL                               
+    echo "==> actual compiler is"               
+    gcc -v                                      
+    echo "--------------------------------"     
+    echo ""               
 
 
 
@@ -169,8 +167,8 @@ esac
 
 
 #----------------------
-# environment
-  echo "==> running environment script ${par1}"
+# evironment 
+  echo "==> running enironment script ${par1}"
 . ${par1}
 #----------------------
 
@@ -179,18 +177,17 @@ esac
 
   echo "==> execute program "
 
-  if [ "$par7" == "single" ]
+  if [ $par7 == "single" ]
   then
 
 
     for file in $(echo $par3 | sed 's/,/ /g')
     do
-
+        
         file_wo_path=$(basename $file | sed 's/.root//g')
         outfile_no_root=$(echo ${par4} | sed 's/.root//g')
         outfile=${outfile_no_root}_${file_wo_path}.root
-        outdir=$(dirname $outfile)
-
+        
         echo "==> $par2 $file ${outfile} $par5"
         time  $par2 $file ${outfile} $par5
 
@@ -206,9 +203,9 @@ esac
         if [ $status -ne 0 ]
         then
           echo "JOB: $JOB_ID CRASHED ON HOST: $host WITH OUTFILE ${outfile_wo_path}_${file_wo_path}"
-          echo "JOB: $JOB_ID CRASHED ON HOST: $host WITH OUTFILE ${outfile_wo_path}_${file_wo_path}" > ${outdir}/crash/${outfile_wo_path}_${file_wo_path}_crash.txt
+          echo "JOB: $JOB_ID CRASHED ON HOST: $host WITH OUTFILE $outfile_wo_path_${file_wo_path}" > ${outdir}/crash/${outfile_wo_path}_${file_wo_path}_crash.txt
         fi
-    done
+    done    
   #---------------------------------------------------------------------
   else
 
@@ -224,7 +221,6 @@ esac
 
     outfile=$par4
     inputfile=${par3}  # single file or comma separated list
-    outdir=$(dirname $outfile)
 
     outfile_wo_path=$(basename $outfile)
 
@@ -242,28 +238,28 @@ esac
 ###################################################################
 ###################################################################
 
+    
 
 
 
 
 
-
-    echo ""
+    echo ""               
     echo "--------------------------------"
     echo "Job with params "
-    echo "par1 = ${par1}"
-    echo "par2 = ${par2}"
-    echo "par3 = ${par3}"
-    echo "par4 = ${par4}"
-    echo "par5 = ${par5}"
-    echo "par6 = ${par6}"
-    echo "par7 = ${par7}"
-    echo "par8 = ${par8}"
-    echo "finished!"
+    echo "par1 = ${par1}"  
+    echo "par2 = ${par2}"  
+    echo "par3 = ${par3}"  
+    echo "par4 = ${par4}"  
+    echo "par5 = ${par5}"  
+    echo "par6 = ${par6}"  
+    echo "par7 = ${par7}"  
+    echo "par8 = ${par8}"  
+    echo "finsished!"      
     echo "--------------------------------"
     echo ""
-
-    echo ""
+    
+    echo ""               
     echo "--------------------------------"
     echo "MONITOR ENVIRONMENT:"
     echo "SLURM_JOBID        : " $SLURM_JOBID
@@ -273,9 +269,9 @@ esac
     echo "WORKING DIR        : " $(pwd)
     echo "USER is            : " $USER
     echo "DISK USAGE /tmp    :------------"
-    df -h /tmp
+    df -h /tmp 
     echo "--------------------------------"
-
+    
     date $format
 
 

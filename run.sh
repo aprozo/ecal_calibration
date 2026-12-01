@@ -1,15 +1,15 @@
 #!/bin/bash
-# ECAL pi0-peak calibration of one beam time, step by step (virgo host shell; batch steps use sbatch).
+# ECAL pi0-peak calibration of one beam time (virgo host shell).
 #   ./run.sh <beam time>                 all steps
 #   ./run.sh <beam time> <step>          one step
 #   ./run.sh <beam time> from <step>     that step and all after it
 #   DRY=1 ./run.sh ...                   print the commands only
-# beam time: mar19 | feb22 | feb24 | apr25 (settings: beamtimes/<beam time>.conf); long runs with nohup ... &
+# beam time: mar19 | feb22 | feb24 | apr25 (settings: beamtimes/<beam time>.conf)
 # Steps:
 #   build     compile the five programs with the hydra of the beam time
 #   trees     data photon trees from the DSTs (batch)                             photon_trees/run.sh
-#   leptons   ToT curves of the cells from leptons (if the conf asks for it)      calibration/run.sh
-#   start     starting tables, multiplicity classes, cell status
+#   leptons   lepton trees (batch), cell ToT curves; if TOT_FROM_LEPTONS=1        photon_trees, calibration
+#   start     starting tables, multiplicity classes, cell status                  calibration/run.sh
 #   photons   photon selection: beta windows per cell, energy and period          photon_selection/run.sh
 #   cells     pi0 cell iterations
 #   timedep   sector time dependence
@@ -51,7 +51,12 @@ run_step() {
 		bash ${REPO}/photon_trees/run.sh ${BEAMTIME} exp ;;
 	photons)
 		bash ${REPO}/photon_selection/run.sh ${BEAMTIME} exp ;;
-	leptons|start|cells|timedep|tie|final)
+	leptons)
+		if (BEAMTIME=${BEAMTIME}; . ${REPO}/common/settings.sh && [ "${TOT_FROM_LEPTONS}" = 1 ]); then
+			bash ${REPO}/photon_trees/run.sh ${BEAMTIME} lep || exit 1
+		fi
+		bash ${REPO}/calibration/run.sh ${BEAMTIME} leptons ;;
+	start|cells|timedep|tie|final)
 		bash ${REPO}/calibration/run.sh ${BEAMTIME} $1 ;;
 	sim)
 		bash ${REPO}/photon_trees/run.sh ${BEAMTIME} sim &&

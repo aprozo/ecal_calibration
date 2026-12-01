@@ -1,7 +1,7 @@
 #!/bin/bash
 # Calibration stages: fills on the batch farm (pair_histograms/run.sh), fits here in the container (virgo host shell).
 #   bash calibration/run.sh <beam time> <stage>
-#   leptons   ToT curves of the cells from the lepton trees (TOT_FROM_LEPTONS=1) -> WORK/leptons
+#   leptons   ToT curves of the cells from the lepton trees LEP_TREES (TOT_FROM_LEPTONS=1) -> WORK/leptons
 #   start     starting tables into CORR (initial set, ToT base), fill without corrections: centrality.txt,
 #             cell_status.txt (information only); simulation tables of an earlier run stay
 #   cells     pi0 cell iterations until the median |change| < CELL_TOLERANCE (relative when started from an initial set)
@@ -25,7 +25,7 @@ HERE=$(cd $(dirname $0) && pwd)
 . ${HERE}/../common/settings.sh || exit 1
 [[ "${stage}" =~ ^(leptons|start|cells|timedep|sim|tie|final)$ ]] || usage
 
-# tables of the simulation (kept when the data calibration restarts)
+# tables of the simulation (not removed by the step start)
 SIM_TABLES="sim_cell_scale.txt sim_response.txt beta_windows_sim.txt centrality_sim.txt"
 
 
@@ -110,8 +110,7 @@ largest_offset() {
 	sed -n 's/.*d(E)://p' | tr ' ' '\n' | awk -F: 'NF == 2 { v = $2 < 0 ? -$2 : $2; if (v > m) m = v } END { print m + 0 }'
 }
 
-# initial set into CORR (cells matched by sector/position); the sector time scale only from a set of the same beam time.
-# Cell-energy settings (soft-cell alpha, cell threshold) come from the conf, never from a set.
+# initial set into CORR; the sector time scale only from a set of the same beam time (cell-energy settings: conf)
 use_initial_parameters() {
 	if [ -z "${INITIAL_SET}" ]; then
 		log "initial parameters: none (from scratch)"
@@ -147,7 +146,7 @@ stage_leptons() {
 		return
 	fi
 	run "mkdir -p ${WORK}/leptons"
-	fit "totcurves ${EXP_TREES} ${WORK}/leptons ${WORK}/leptons/summary.root ${BEAM_DAYS/ /,} ${TOT_RPC_LOSS_FILE}"
+	fit "totcurves ${LEP_TREES} ${WORK}/leptons ${WORK}/leptons/summary.root ${BEAM_DAYS/ /,} ${TOT_RPC_LOSS_FILE}"
 }
 
 stage_start() {

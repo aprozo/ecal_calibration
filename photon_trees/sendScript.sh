@@ -1,54 +1,56 @@
-# For each file a job is started. With the parameter
-# nFilesPerJob a comma separated filelist will be
+# For each file a job is started. With the parameter 
+# nFilesPerJob a comma separated filelist will be 
 # generated and handed to the job script. This feature
 # is usefull when running many small jobs. Each
 # job has its own logfile. All needed directories for the
 # logfiles will be created if non existing.
 #
-# IMPORTANT: the batch farm jobs will only see the /lustre
-# file system. All needed scripts, programs and parameters
-# have to be located on /lustre or the job will crash. This
-# script syncs your working dir to the submission dir on /lustre.
-# Make sure your scripts use the submission dir!
-# Software should be taken from /cvmfs/hadessoft.gsi.de/install/
+# IMPORTANT: the hera/prometheus cluster jobs will only
+# see the /hera file system. All needed scripts, programs
+# and parameters have to be located on /hera or the job
+# will crash. This script syncs your working dir to the submission
+# dir on /hera . Make sure your scripts use the submission dir!
+# Software should be taken from /cvmfs/hades.gsi.de/install/
 #
-# job log files will be named like the output files.
+# job log files will be named like inputfiles. If nFilesPerJob > 1
+# the log files will contain the partnumber.
 #
-# Called from this folder by run.sh, which sets the configuration below.
 ######################################################################
 #   CONFIGURATION
 
+# values from run.sh
 type=tree
+nFilesPerJob=${NFILESPERJOB}
+
 
 if [ $type == tree ]
 then
   user=$(whoami)
   currentDir=$(pwd | xargs -i basename {})
   currentDir=../$currentDir
-
+  
   submmissionbase=${SUBMISSIONBASE}
   submissiondir=${submmissionbase}/$(basename $(pwd))
   jobscript=${submissiondir}/jobScript_SL.sh        # exec script (full path, call without dot, set it executable!)
   outputdir=${OUTPUTDIR}
-  pathoutputlog=${outputdir}/log                    # protocol from batch farm for each file
-  filename=${FILENAME}                              # filename of the output (input or part number will be appended)
-  par1=${ENVIRONMENT}                               # optional par1 : environment script
-  par2=${submissiondir}/${PROGRAM}                  # optional par2 : executable
-  par3=""                                           # optional par3 : input file list
-  par4=${outputdir}                                 # optional par4 : outputfile (part number will be appended (_num.root))
-  par5=${PAR5}                                      # optional par5 : number of events
-  par6=${PAR6}                                      # optional par6
-  par7=${PAR7}                                      # optional par7   "single" to run comma separated list as single files in jobscript
+  pathoutputlog=${outputdir}/log                 # protocol from batch farm for each file
+  filename=${FILENAME}                      # filename of log file if nFilesPerJob > 1 (partnumber will be appended)
+  par1=${ENVIRONMENT} # optional par1 : environment script
+  par2=${submissiondir}/${PROGRAM}                      # optional par2 : executable
+  par3=""                                                        # optional par3 : input file list
+  par4=${outputdir}                                              # optional par4 : outputfile (part number will be appended (_num.root))
+  par5=${PAR5}                                                        # optional par5 : number of events
+  par6=${PAR6}                                                      # optional par6
+  par7=${PAR7}                                                      # optional par7   "single" to run comma separated list as single files in jobscript
   resources=${RESOURCES}
 
   jobarrayFile=${JOBARRAYFILE}
-
+  
   filelist=${FILELIST}
-  nFilesPerJob=${NFILESPERJOB}
-fi
+fi 
 
 ######################################################################
-
+         
 nFiles=$( cat $filelist | wc -l)
 
 #---------------------------------------------------------------------
@@ -125,46 +127,58 @@ do
         infileList=${jobarray[${ctF}]}
         ((ctF+=1))
         for (( ctList=1;ctList<$nFilesPerJob; ctList++ ))
-        do
+        do   	
             if [ $ctF -lt ${nFiles} ]
             then
                infileList="${infileList},${jobarray[${ctF}]}"
                ((ctF+=1))
             fi
         done
-     else
+     else 
         infileList=${jobarray[${ctF}]}
         ((ctF+=1))
      fi
      #---------------------------------------------------------------------
-
+     
      ((partNumber+=1))
+
+     logfile="${pathoutputlog}/${filename}_${partNumber}.log"
 
      if [ $nFilesPerJob -eq 1 ]
      then
         file=$(basename ${infileList})
+        logfile="${pathoutputlog}/${file}.log"
         par4=${outputdir}/${filename}_${file}.root
      else
         par4=${outputdir}/${filename}_${partNumber}.root
      fi
+     
+     if [ -f ${logfile} ]
+     then
+        rm -f ${logfile}
+     fi
 
      ######################################################################
      #  SEND NEW JOB (USER SPECIFIC)
-
+     
      par3=${infileList}
 
-     echo "${par1} ${par2} ${par3} ${par4} ${par5} ${par6} ${par7}"
+     command="-j y -wd ${submissiondir} ${resources} -o ${logfile} \
+     ${jobscript}  ${par1}   ${par2} ${par3}  ${par4} ${par5} ${par6} ${par7}"
+     #jobscript.sh defall.sh prog    filelist outfile  nev
+
+     echo "${par1} ${par2} ${par3} ${par4} ${par5} ${par6} ${par7}" 
 
      echo "${par1} ${par2} ${par3} ${par4} ${par5} ${par6} ${par7}" >>  $jobarrayFile
-
+     
 
      ######################################################################
-
+     
 done
 #---------------------------------------------------------------------
 
 #---------------------------------------------------------------------
-# sync the local modified stuff
+# sync the local modified stuff 
 # to the submission dir
 echo "===> SYNC CURENTDIR TO SUBMISSIONDIR : rsync  -vHaz $currentDir ${submmissionbase}"
 rsync  -vHaz $currentDir ${submmissionbase}/
@@ -177,7 +191,7 @@ then
 else
 
   echo "-------------------------------------------------"
-
+  
   nFiles=$( cat $jobarrayFile | wc -l)
   ctsend=0
   block=500
@@ -191,11 +205,18 @@ else
         ((stop=$start+$rest))
      fi
 
+ #    qsub -t ${start}-${stop}  -j y -wd ${submissiondir} ${resources}  -o ${pathoutputlog} ${jobscript} ${submissiondir}/${jobarrayFile} ${pathoutputlog}
+     #command="--array=${start}-${stop} ${resources} -D ${submissiondir}  --output=${pathoutputlog}/slurm-%A_%a.out -- ${jobscript} ${submissiondir}/${jobarrayFile} ${pathoutputlog}"
+     
+     wrap=${submissiondir}/wrap_deb10.sh 
+#     command="--array=${start}-${stop} ${resources} -D ${submissiondir}  --output=${pathoutputlog}/slurm-%A_%a.out -- ${wrap} ${jobscript} ${submissiondir}/${jobarrayFile} ${pathoutputlog}"
+
      command="--array=${start}-${stop} ${resources} -D ${submissiondir}  --output=${pathoutputlog}/slurm-%A_%a.out -- ${jobscript} ${submissiondir}/${jobarrayFile} ${pathoutputlog}"
+     #echo $command
      sbatch $command
 
      ((ctsend+=1))
   done
 
-  echo "${nFiles} jobs submitted"
+  echo "${nFiles} jobs for day ${day} submitted"
 fi

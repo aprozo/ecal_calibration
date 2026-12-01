@@ -5,11 +5,11 @@
 #   lep       lepton trees from every DST of the lists (for the ToT curves) -> trees/leptons.list
 #   sim       SIM_DST_MAX DSTs of SIM_DST_DIR (SIM_DST_PATTERN), or (mar19) the photon trees of SIM_CONVERT_LIST converted
 #   all       (default) every job, wait, resubmit the missing ones once, merge JOBS_PER_PART job outputs per part and
-#             write the tree list lists/<beam time>/trees/data.list (exp) or simulation.list (sim); skipped if the list
+#             write the tree list lists/<beam time>/trees/data.list, leptons.list or simulation.list; skipped if the list
 #             exists (sim: also if the simulation fill SIM_FILL exists). Jobs still without output stop the merge
 #             (ALLOW_MISSING=1: merged without them, with a warning).
 #   missing   only the jobs without output, no merge
-#   test      one input file, 500 events, one batch job -> <BASE>/trees_<exp|sim>_test/out
+#   test      one input file, 500 events, one batch job -> <BASE>/trees_<exp|lep|sim>_test/out
 #   DRY=1     print the commands only
 # The input list of a tree set is kept for "missing"; a changed conf (stride, simulation list) stops the step.
 usage() {
@@ -69,8 +69,8 @@ list_inputs() {
 	fi
 }
 
-# input list of the tree set: kept (the job grouping stays the same for "missing"); a different list from the conf stops
-# the step. Outputs are named after the input file: duplicate base names stop it too.
+# input list of the tree set (same job grouping for "missing"); a different list from the conf or duplicate file names
+# stop the step (outputs are named after the input file)
 write_input_list() {
 	local inputList=${outputBase}/input.list
 	local newList=${outputBase}/input.list.new

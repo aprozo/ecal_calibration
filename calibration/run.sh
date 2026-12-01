@@ -1,5 +1,5 @@
 #!/bin/bash
-# Calibration stages: fills on the batch farm (pair_histograms/run.sh), fits here in the container (virgo host shell).
+# Calibration stages: fills on the batch farm (pair_histograms/run.sh), fits here (on vae25).
 #   bash calibration/run.sh <beam time> <stage>
 #   leptons   ToT curves of the cells from the lepton trees LEP_TREES (TOT_FROM_LEPTONS=1) -> WORK/leptons
 #   start     starting tables into CORR (initial set, ToT base), fill without corrections: centrality.txt,
@@ -36,7 +36,7 @@ fill() {
 
 # one fit step of the calibration program (calibration/analysis.cc), output printed; stops on failure
 fit() {
-	run "in_container '${HERE}/calibration $*'" || fail "fit $1 failed"
+	run "with_hydra '${HERE}/calibration $*'" || fail "fit $1 failed"
 }
 
 # copy of the tables after a stage

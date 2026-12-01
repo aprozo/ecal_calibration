@@ -1,5 +1,5 @@
 #!/bin/bash
-# Lepton trees on the batch farm (virgo host shell): identified e+- with an ECAL cluster, for the ToT curves.
+# Lepton trees on the batch farm (on vae25): identified e+- with an ECAL cluster, for the ToT curves.
 #   bash lepton_trees/run.sh <beam time> [all|missing|test]
 #   all       (default) every DST of lists/<beam time>/dst/*.list, LEPTON_DSTS_PER_JOB per job; wait, resubmit the
 #             missing jobs once, merge LEPTON_JOBS_PER_PART job outputs per part (<BASE>/trees_lep/parts) and write

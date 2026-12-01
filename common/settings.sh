@@ -74,8 +74,7 @@ event_mask "${EVENT_BITS}" EVENT_MASK || return 1 2> /dev/null || exit 1
 
 # software and locations
 
-# Debian 12 container, HADES environment of the hydra version of the conf (cvmfs defall.sh, ROOT 6.36.02)
-SIF=/cvmfs/vae.gsi.de/vae25/containers/user_container-production.sif
+# HADES environment of the hydra version of the conf (cvmfs defall.sh, Debian 12, ROOT 6.36.02)
 DEFALL=/cvmfs/hadessoft.gsi.de/install/debian12/6.36.02/hydra2-${HYDRA_VERSION}/defall.sh
 
 # locations (lustre: batch nodes do not mount /u)
@@ -130,14 +129,9 @@ run() {
 	fi
 }
 
-# command string in the Debian 12 container with the HADES environment (directly if already inside one)
-in_container() {
-	local setup=". ${DEFALL} > /dev/null 2>&1; set -o pipefail"
-	if [ -n "${APPTAINER_CONTAINER}${SINGULARITY_CONTAINER}" ]; then
-		bash -c "${setup}; $1"
-	else
-		apptainer exec -B /cvmfs,/lustre,/u ${SIF} bash -c "${setup}; $1"
-	fi
+# command string with the HADES environment; pipefail: a program piped into a filter keeps its own exit status
+with_hydra() {
+	bash -c ". ${DEFALL} > /dev/null 2>&1; set -o pipefail; $1"
 }
 
 # wait until no job of this name is queued; a failing squeue is retried (stop after 30 failures in a row)
@@ -166,16 +160,20 @@ wait_for_jobs() {
 	done
 }
 
-# build the program of a step folder with the hydra of this beam time (if missing or built with another version)
+# build the program of a step folder with the hydra of this beam time: if missing, built with another version
+# or older than a source file
 build_program() {
 	local folder=$1
 	local program=$(awk '/^APP_NAME/ { print $3 }' ${folder}/Makefile)
 	local stamp=${folder}/build/hydra_version
 	if [ -x ${folder}/${program} ] && [ "$(cat ${stamp} 2> /dev/null)" = "${HYDRA_VERSION}" ]; then
-		return
+		local newer=$(find ${folder} ${REPO}/common -maxdepth 1 \( -name '*.cpp' -o -name '*.cc' -o -name '*.h' \) -newer ${folder}/${program} | head -1)
+		if [ -z "${newer}" ]; then
+			return
+		fi
 	fi
 	run "rm -f ${folder}/${program} ${stamp}"
-	run "in_container 'cd ${folder} && make -s 2>&1 | grep -i \" error\"; test -x ${folder}/${program}'" ||
+	run "with_hydra 'cd ${folder} && make -s 2>&1 | grep -i \" error\"; test -x ${folder}/${program}'" ||
 		fail "build of ${program} failed (hydra ${HYDRA_VERSION})"
 	if [ "${DRY}" = 1 ]; then
 		return
@@ -192,15 +190,14 @@ submit_jobs() {
 		return
 	fi
 	mkdir -p ${OUTPUTDIR}
-	export SLURM_SINGULARITY_CONTAINER=${SIF}
 	(cd ${folder} && bash sendScript.sh > ${OUTPUTDIR}/sendScript.log 2>&1)
 	tail -1 ${OUTPUTDIR}/sendScript.log
 }
 
-# hadd of the root files of a list file into one file (in the container); the target is removed first
+# hadd of the root files of a list file into one file; the target is removed first
 merge_files() {
 	local list=$1
 	local target=$2
 	run "rm -f ${target}"
-	run "in_container 'nice hadd -f -k -j 4 ${target} \$(cat ${list}) > /dev/null 2>&1'"
+	run "with_hydra 'nice hadd -f -k -j 4 ${target} \$(cat ${list}) > /dev/null 2>&1'"
 }

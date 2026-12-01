@@ -1,5 +1,5 @@
 #!/bin/bash
-# ECAL pi0-peak calibration of one beam time (virgo host shell).
+# ECAL pi0-peak calibration of one beam time (on vae25).
 #   ./run.sh <beam time>                 all steps
 #   ./run.sh <beam time> <step>          one step
 #   ./run.sh <beam time> from <step>     that step and all after it

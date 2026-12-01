@@ -1,6 +1,6 @@
 #!/bin/bash
 # One calibration fill on the batch farm: one job per tree part with the tables of CORR, merged into WORK/<name>.root
-# (virgo host shell).
+# (on vae25).
 #   bash pair_histograms/run.sh <beam time> <name> <exp|sim> [key=value ...]
 #   exp: data trees (lists/<beam time>/trees/data.list) with the event selection of the conf
 #   sim: simulation trees (simulation.list), simulation options of the conf

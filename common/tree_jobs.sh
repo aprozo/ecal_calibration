@@ -142,7 +142,7 @@ merge_parts() {
 		(NR - 1) % n == 0 { if (NR > 1) print line; line = sprintf("%s/part_%04d.root", dir, (NR - 1) / n) }
 		{ line = line " " $0 }
 		END { print line }' ${outputBase}/outputs.list > ${commands}
-	in_container "nice xargs -a ${commands} -L 1 -P 4 hadd -f -k > /dev/null 2>&1" || fail "trees ${treeSet}: hadd of the parts failed"
+	with_hydra "nice xargs -a ${commands} -L 1 -P 4 hadd -f -k > /dev/null 2>&1" || fail "trees ${treeSet}: hadd of the parts failed"
 	ls ${partsDir}/part_*.root | sort -V > ${treeList}
 	if [ $(wc -l < ${treeList}) -ne $(wc -l < ${commands}) ]; then
 		fail "trees ${treeSet}: only $(wc -l < ${treeList}) of $(wc -l < ${commands}) parts merged"

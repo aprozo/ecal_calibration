@@ -4,7 +4,7 @@ Energy calibration of the ECAL with π⁰ → γγ, one ToT curve per cell, E = 
 Beam times: `mar19` (Ag+Ag 1.58A and 1.23A GeV), `feb22` (p+p 4.5 GeV), `feb24` and `apr25` (Au+Au 0.8A GeV).
 
 ## Usage
-On virgo:
+On vae25:
 ```bash
 ./run.sh feb24                 # all steps
 ./run.sh feb24 tie             # one step

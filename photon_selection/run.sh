@@ -1,5 +1,5 @@
 #!/bin/bash
-# Photon selection: beta windows per cell, energy bin and beam-time period (virgo host shell).
+# Photon selection: beta windows per cell, energy bin and beam-time period (on vae25).
 #   bash photon_selection/run.sh <beam time> <exp|sim>
 #   exp   beta_periods.txt from BETA_PERIOD_STARTS of the conf, fill without a beta cut, fit -> CORR/beta_windows.txt
 #   sim   the same for the simulation trees (one period)                           -> CORR/beta_windows_sim.txt
@@ -53,7 +53,7 @@ else
 	simFlag=1
 fi
 fill ${fillName} ${sample} $(fill_options)
-run "in_container '${HERE}/betaWindows ${WORK}/${fillName}.root ${CORR} ${simFlag}'" || fail "beta windows ${sample} failed"
+run "with_hydra '${HERE}/betaWindows ${WORK}/${fillName}.root ${CORR} ${simFlag}'" || fail "beta windows ${sample} failed"
 if [ ${sample} = exp ]; then
 	run "rm -rf ${WORK}/history/photons && cp -r ${CORR} ${WORK}/history/photons"
 fi

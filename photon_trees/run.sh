@@ -1,5 +1,5 @@
 #!/bin/bash
-# Photon trees on the batch farm (virgo host shell).
+# Photon trees on the batch farm (on vae25).
 #   bash photon_trees/run.sh <beam time> <exp|sim> [all|missing|test]
 #   exp       every DST_STRIDE-th DST of lists/<beam time>/dst/*.list
 #   sim       SIM_DST_MAX DSTs of SIM_DST_DIR (SIM_DST_PATTERN), or (mar19) the photon trees of SIM_CONVERT_LIST converted

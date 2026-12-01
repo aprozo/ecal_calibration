@@ -1,5 +1,5 @@
 #!/bin/bash
-# Export of a finished calibration (virgo host shell; programs in the container).
+# Export of a finished calibration (on vae25).
 #   bash export/run.sh <beam time> <export|qa|save>
 #   export    OUT/<EXPORT_NAME>.root and OUT/<EXPORT_NAME>/: ToT curves (HEmcCalPar ASCII of HYDRA_PARAM_FILE per version
 #             in OUT/<EXPORT_NAME>/hydra, or the own ToT base with its gain periods), cell status, sector time scale,
@@ -64,9 +64,9 @@ stage_export() {
 		[ -n "${HYDRA_PARAM_FILE}" ] || fail "export: no own ToT base and no HYDRA_PARAM_FILE in the conf"
 		local dsts=$(for dayList in ${LISTS}/dst/*.list; do head -1 ${dayList}; done | paste -sd,)
 		local arguments="${HYDRA_PARAM_FILE} ${dsts} ${CORR} ${hydraDir} ${EXPORT_NAME} ${BEAMTIME}"
-		run "in_container '${program} hydra ${arguments} 2>&1 | awk \"/exportHydra/\"'" || fail "export hydra failed"
+		run "with_hydra '${program} hydra ${arguments} 2>&1 | awk \"/exportHydra/\"'" || fail "export hydra failed"
 	fi
-	run "in_container '${program} tables ${CORR} ${hydraDir} ${OUT}/${EXPORT_NAME} 2>&1 | awk \"/export:/\"'" ||
+	run "with_hydra '${program} tables ${CORR} ${hydraDir} ${OUT}/${EXPORT_NAME} 2>&1 | awk \"/export:/\"'" ||
 		fail "export tables failed"
 	run "cp ${CORR}/pi0_cell_factors.txt ${OUT}/${EXPORT_NAME}/" || fail "export: no ${CORR}/pi0_cell_factors.txt"
 	log "export: ${OUT}/${EXPORT_NAME}.root, ${OUT}/${EXPORT_NAME}/"
@@ -74,7 +74,7 @@ stage_export() {
 
 stage_qa() {
 	run "mkdir -p ${OUT}/qa"
-	run "in_container '${program} qa ${WORK} ${CORR} ${SIM_FILL} ${OUT}/qa ${BEAMTIME} ${TIE_PASSES} 2>&1 | awk \"/makeQaPlots/\"'" ||
+	run "with_hydra '${program} qa ${WORK} ${CORR} ${SIM_FILL} ${OUT}/qa ${BEAMTIME} ${TIE_PASSES} 2>&1 | awk \"/makeQaPlots/\"'" ||
 		fail "qa failed"
 	log "qa: ${OUT}/qa/"
 }

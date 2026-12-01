@@ -92,7 +92,7 @@ write_job_list() {
 		head -1 ${outputBase}/input.list > ${jobList}
 		return
 	fi
-	awk -v n=${filesPerJob} '{ printf "%s%s", $0, (NR % n ? "," : "\n") } END { if (NR % n) print "" }' \
+	awk -v n=${filesPerJob} '{ printf "%s%s", (NR == 1 ? "" : ((NR - 1) % n ? "," : "\n")), $0 } END { if (NR) print "" }' \
 		${outputBase}/input.list > ${groups}
 	if [ ${mode} = missing ]; then
 		while read -r job; do

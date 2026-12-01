@@ -18,7 +18,7 @@ Each step folder has its own `run.sh` (usage in its first lines).
 |---|---|
 | `build` | compile the programs with the hydra version of the beam time |
 | `trees` | photon trees from the DSTs (batch) |
-| `leptons` | ToT curves of the cells from identified leptons, if the conf sets `TOT_FROM_LEPTONS=1`; lepton trees from `photon_trees/run.sh <bt> lep` (every DST, batch) |
+| `leptons` | if the conf sets `TOT_FROM_LEPTONS=1`: lepton trees from every DST (`lepton_trees`, batch), ToT curve of each cell from the identified leptons |
 | `start` | starting tables, multiplicity classes, dead and hot cells |
 | `photons` | β window of photons per cell, energy bin and period |
 | `cells` | π⁰ factor per cell, iterated |
@@ -33,6 +33,8 @@ Each step folder has its own `run.sh` (usage in its first lines).
 ## Output
 On lustre, `/lustre/hades/user/$USER/ecal_calibration/<bt>` (`BASE`): trees, `calwork/` (fills, fit summaries),
 `calibration/` (current tables), `parameters/` (export, QA).
+Lepton trees: list `lists/<bt>/trees/leptons.list`, files in `BASE/trees_lep/parts`; the ToT fit writes
+`BASE/calwork/leptons/tot_base.txt`, `tot_base_periods_orig.txt` and `summary.root`.
 
 `parameters/<bt>/results/latest/`:
 

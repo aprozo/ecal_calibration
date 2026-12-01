@@ -140,7 +140,7 @@ struct EventRow {
 	}
 };
 
-// Lepton tree "lep": one entry per identified lepton with an ECAL cluster of at most two cells.
+// Lepton tree "lep" (lepton_trees): one entry per identified lepton with an ECAL cluster of at most two cells.
 struct LeptonRow {
 	Float_t beamTime = 0;
 	UChar_t sector = 0, cell = 0, size = 0;        // cell = leading cell of the cluster
@@ -150,6 +150,10 @@ struct LeptonRow {
 	Float_t energy = 0;                            // DST cluster energy [MeV]
 	Float_t matchQuality = 0;                      // track to ECAL cluster
 	Float_t richQuality = 0;                       // track to RICH ring
+	Float_t time = 0;                              // ECAL cluster time [ns]
+	Float_t tof = 0;                               // candidate time of flight to META [ns]
+	Float_t pathMeta = 0;                          // track length to the META hit [mm]
+	Float_t emcDistance = 0;                       // vertex to ECAL cluster [mm]
 
 	void branch(TTree & tree)
 	{
@@ -163,20 +167,32 @@ struct LeptonRow {
 		tree.Branch("e", &energy, "e/F");
 		tree.Branch("mq", &matchQuality, "mq/F");
 		tree.Branch("rich", &richQuality, "rich/F");
+		tree.Branch("t", &time, "t/F");
+		tree.Branch("tof", &tof, "tof/F");
+		tree.Branch("pathMeta", &pathMeta, "pathMeta/F");
+		tree.Branch("emcDist", &emcDistance, "emcDist/F");
 	}
 
+	// only the branches the tree has (trees without t, tof, pathMeta, emcDist: these stay 0)
 	void read(TTree & tree)
 	{
-		tree.SetBranchAddress("beam", &beamTime);
-		tree.SetBranchAddress("sec", &sector);
-		tree.SetBranchAddress("cell", &cell);
-		tree.SetBranchAddress("size", &size);
-		tree.SetBranchAddress("charge", &charge);
-		tree.SetBranchAddress("tot", &tot);
-		tree.SetBranchAddress("p", &momentum);
-		tree.SetBranchAddress("e", &energy);
-		tree.SetBranchAddress("mq", &matchQuality);
-		tree.SetBranchAddress("rich", &richQuality);
+		auto address = [&](const char * name, void * value) {
+			if (tree.GetBranch(name)) tree.SetBranchAddress(name, value);
+		};
+		address("beam", &beamTime);
+		address("sec", &sector);
+		address("cell", &cell);
+		address("size", &size);
+		address("charge", &charge);
+		address("tot", &tot);
+		address("p", &momentum);
+		address("e", &energy);
+		address("mq", &matchQuality);
+		address("rich", &richQuality);
+		address("t", &time);
+		address("tof", &tof);
+		address("pathMeta", &pathMeta);
+		address("emcDist", &emcDistance);
 	}
 };
 #endif

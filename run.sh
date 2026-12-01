@@ -6,9 +6,9 @@
 #   DRY=1 ./run.sh ...                   print the commands only
 # beam time: mar19 | feb22 | feb24 | apr25 (settings: beamtimes/<beam time>.conf)
 # Steps:
-#   build     compile the five programs with the hydra of the beam time
+#   build     compile the six programs with the hydra of the beam time
 #   trees     data photon trees from the DSTs (batch)                             photon_trees/run.sh
-#   leptons   lepton trees (batch), cell ToT curves; if TOT_FROM_LEPTONS=1        photon_trees, calibration
+#   leptons   lepton trees (batch), cell ToT curves; if TOT_FROM_LEPTONS=1        lepton_trees, calibration
 #   start     starting tables, multiplicity classes, cell status                  calibration/run.sh
 #   photons   photon selection: beta windows per cell, energy and period          photon_selection/run.sh
 #   cells     pi0 cell iterations
@@ -44,7 +44,7 @@ select_steps() {
 run_step() {
 	case $1 in
 	build)
-		for folder in photon_trees pair_histograms photon_selection calibration export; do
+		for folder in photon_trees lepton_trees pair_histograms photon_selection calibration export; do
 			(BEAMTIME=${BEAMTIME}; . ${REPO}/common/settings.sh && build_program ${REPO}/${folder}) || exit 1
 		done ;;
 	trees)
@@ -53,7 +53,7 @@ run_step() {
 		bash ${REPO}/photon_selection/run.sh ${BEAMTIME} exp ;;
 	leptons)
 		if (BEAMTIME=${BEAMTIME}; . ${REPO}/common/settings.sh && [ "${TOT_FROM_LEPTONS}" = 1 ]); then
-			bash ${REPO}/photon_trees/run.sh ${BEAMTIME} lep || exit 1
+			bash ${REPO}/lepton_trees/run.sh ${BEAMTIME} || exit 1
 		fi
 		bash ${REPO}/calibration/run.sh ${BEAMTIME} leptons ;;
 	start|cells|timedep|tie|final)

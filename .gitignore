@@ -4,6 +4,7 @@ build/
 *.pcm
 *.dat
 photon_trees/makePhotonTrees
+lepton_trees/makeLeptonTrees
 pair_histograms/fillHistograms
 calibration/calibration
 export/exportCalibration

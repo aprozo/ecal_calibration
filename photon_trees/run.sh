@@ -1,7 +1,8 @@
 #!/bin/bash
 # Photon trees on the batch farm (virgo host shell).
-#   bash photon_trees/run.sh <beam time> <exp|sim> [all|missing|test]
+#   bash photon_trees/run.sh <beam time> <exp|lep|sim> [all|missing|test]
 #   exp       every DST_STRIDE-th DST of lists/<beam time>/dst/*.list
+#   lep       lepton trees from every DST of the lists (for the ToT curves) -> trees/leptons.list
 #   sim       SIM_DST_MAX DSTs of SIM_DST_DIR (SIM_DST_PATTERN), or (mar19) the photon trees of SIM_CONVERT_LIST converted
 #   all       (default) every job, wait, resubmit the missing ones once, merge JOBS_PER_PART job outputs per part and
 #             write the tree list lists/<beam time>/trees/data.list (exp) or simulation.list (sim); skipped if the list
@@ -12,7 +13,7 @@
 #   DRY=1     print the commands only
 # The input list of a tree set is kept for "missing"; a changed conf (stride, simulation list) stops the step.
 usage() {
-	sed -n '2,14p' $0
+	sed -n '2,15p' $0
 	exit 1
 }
 [ $# -ge 2 ] || usage
@@ -21,7 +22,7 @@ treeSet=$2
 mode=${3:-all}
 HERE=$(cd $(dirname $0) && pwd)
 . ${HERE}/../common/settings.sh || exit 1
-[[ "${treeSet}" =~ ^(exp|sim)$ ]] || usage
+[[ "${treeSet}" =~ ^(exp|lep|sim)$ ]] || usage
 [[ "${mode}" =~ ^(all|missing|test)$ ]] || usage
 
 # settings of the tree set
@@ -30,6 +31,11 @@ if [ ${treeSet} = exp ]; then
 	treeList=${EXP_TREES}
 	filesPerJob=${DSTS_PER_JOB}
 	partJobs=${JOBS_PER_PART}
+elif [ ${treeSet} = lep ]; then
+	treeList=${LEP_TREES}
+	filesPerJob=${LEPTON_DSTS_PER_JOB}
+	partJobs=${LEPTON_JOBS_PER_PART}
+	lastParameter=lep${TREE_EVENT_MASK}
 elif [ -n "${SIM_CONVERT_LIST}" ]; then
 	treeList=${SIM_TREES}
 	filesPerJob=${SIM_TREES_PER_JOB}
@@ -54,6 +60,8 @@ jobName=trees_${BEAMTIME}_${treeSet}
 list_inputs() {
 	if [ ${treeSet} = exp ]; then
 		cat ${LISTS}/dst/*.list | awk -v stride=${DST_STRIDE} '(NR - 1) % stride == 0'
+	elif [ ${treeSet} = lep ]; then
+		cat ${LISTS}/dst/*.list
 	elif [ -n "${SIM_CONVERT_LIST}" ]; then
 		cat ${SIM_CONVERT_LIST}
 	else

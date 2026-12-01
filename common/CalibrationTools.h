@@ -30,7 +30,6 @@ const Double_t kMassPi0 = 134.977;                        // [MeV]
 
 // photon selection
 const Double_t kMatchQualityCut = 5;                      // EMC match quality to the closest charged candidate
-const Double_t kPhotonEnergyMin = 100;                    // [MeV]
 const Double_t kOpeningAngleMin = 8;                      // [deg]
 
 // (E_min, E_max) bins of the energy-scale tie [MeV]

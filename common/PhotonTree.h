@@ -139,4 +139,44 @@ struct EventRow {
 		return nCells - firstCell[cluster];
 	}
 };
+
+// Lepton tree "lep": one entry per identified lepton with an ECAL cluster of at most two cells.
+struct LeptonRow {
+	Float_t beamTime = 0;
+	UChar_t sector = 0, cell = 0, size = 0;        // cell = leading cell of the cluster
+	Char_t charge = 0;
+	Float_t tot = 0;                               // ToT of the leading cell
+	Float_t momentum = 0;                          // [MeV/c]
+	Float_t energy = 0;                            // DST cluster energy [MeV]
+	Float_t matchQuality = 0;                      // track to ECAL cluster
+	Float_t richQuality = 0;                       // track to RICH ring
+
+	void branch(TTree & tree)
+	{
+		tree.Branch("beam", &beamTime, "beam/F");
+		tree.Branch("sec", &sector, "sec/b");
+		tree.Branch("cell", &cell, "cell/b");
+		tree.Branch("size", &size, "size/b");
+		tree.Branch("charge", &charge, "charge/B");
+		tree.Branch("tot", &tot, "tot/F");
+		tree.Branch("p", &momentum, "p/F");
+		tree.Branch("e", &energy, "e/F");
+		tree.Branch("mq", &matchQuality, "mq/F");
+		tree.Branch("rich", &richQuality, "rich/F");
+	}
+
+	void read(TTree & tree)
+	{
+		tree.SetBranchAddress("beam", &beamTime);
+		tree.SetBranchAddress("sec", &sector);
+		tree.SetBranchAddress("cell", &cell);
+		tree.SetBranchAddress("size", &size);
+		tree.SetBranchAddress("charge", &charge);
+		tree.SetBranchAddress("tot", &tot);
+		tree.SetBranchAddress("p", &momentum);
+		tree.SetBranchAddress("e", &energy);
+		tree.SetBranchAddress("mq", &matchQuality);
+		tree.SetBranchAddress("rich", &richQuality);
+	}
+};
 #endif

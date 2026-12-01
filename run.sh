@@ -8,7 +8,8 @@
 # Steps:
 #   build     compile the five programs with the hydra of the beam time
 #   trees     data photon trees from the DSTs (batch)                             photon_trees/run.sh
-#   start     starting tables, multiplicity classes, cell status                  calibration/run.sh
+#   leptons   ToT curves of the cells from leptons (if the conf asks for it)      calibration/run.sh
+#   start     starting tables, multiplicity classes, cell status
 #   photons   photon selection: beta windows per cell, energy and period          photon_selection/run.sh
 #   cells     pi0 cell iterations
 #   timedep   sector time dependence
@@ -18,11 +19,11 @@
 #   export    exported tables and ROOT file on lustre                             export/run.sh
 #   qa        QA plots
 #   save      results and starting tables into parameters/<beam time>/
-STEPS="build trees start photons cells timedep sim tie final export qa save"
+STEPS="build trees leptons start photons cells timedep sim tie final export qa save"
 REPO=$(cd $(dirname $0) && pwd)
 
 usage() {
-	sed -n '2,21p' $0
+	sed -n '2,22p' $0
 	exit 1
 }
 
@@ -50,7 +51,7 @@ run_step() {
 		bash ${REPO}/photon_trees/run.sh ${BEAMTIME} exp ;;
 	photons)
 		bash ${REPO}/photon_selection/run.sh ${BEAMTIME} exp ;;
-	start|cells|timedep|tie|final)
+	leptons|start|cells|timedep|tie|final)
 		bash ${REPO}/calibration/run.sh ${BEAMTIME} $1 ;;
 	sim)
 		bash ${REPO}/photon_trees/run.sh ${BEAMTIME} sim &&

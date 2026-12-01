@@ -1,7 +1,8 @@
 // Calibration fills from the photon trees: same-event and mixed-event photon pairs.
-// Options key=value (t0, t1, vz and evsel or depth are required):
+// Options key=value (t0, t1, vz, emin and evsel or depth are required):
 //   t0= t1=                      beam-time axis [day]
 //   vz=low,high                  vertex range [mm]
+//   emin=<MeV>                   lowest photon energy
 //   evsel=<mask>                 event-selection bits (data)
 //   sim=0|1  depth=<fraction>    simulation; cluster moved along the cell axis by fraction x shower depth
 //   beta=0|1                     beta window from beta_windows.txt (0: |beta - 1| < 0.1)
@@ -63,10 +64,11 @@ public:
 	TH3F * energyBins[2];// (E_min bin, E_max bin) x M
 	TH2F * pt[2];
 	TH2F * angle[2];
+	TH2F * lowEnergy[2]; // E_min x M
 
 	// simulation: both photons of the same primary pi0/eta
 	TH3F * energyBinsTrue;
-	TH2F * angleTrue, * ptTrue;
+	TH2F * angleTrue, * ptTrue, * lowEnergyTrue;
 
 	// multiplicity classes of the cell, energy-scale and check fills
 	Int_t centLow, centHigh;
@@ -86,6 +88,10 @@ public:
 		angle[kSame] = new TH2F("hAngSame", ";opening angle [deg];M_{#gamma#gamma} [MeV]", 90, 0, 90, 150, 0, 300);
 		angle[kMixed] = (TH2F *) angle[kSame]->Clone("hAngMix");
 		angleTrue = (TH2F *) angle[kSame]->Clone("hAngTrue");
+
+		lowEnergy[kSame] = new TH2F("hEminSame", ";E_{min} [MeV];M_{#gamma#gamma} [MeV]", 30, 0, 300, 150, 0, 300);
+		lowEnergy[kMixed] = (TH2F *) lowEnergy[kSame]->Clone("hEminMix");
+		lowEnergyTrue = (TH2F *) lowEnergy[kSame]->Clone("hEminTrue");
 
 		ptTrue = new TH2F("hPtTrue", ";p_{t} [MeV/c];M_{#gamma#gamma} [MeV]", 20, 0, 1000, 150, 0, 300);
 		pt[kSame] = new TH2F("hPtSame", ";p_{t} [MeV/c];M_{#gamma#gamma} [MeV]", 20, 0, 1000, 150, 0, 300);
@@ -126,9 +132,11 @@ public:
 
 		pt[type]->Fill(pair.Pt(), mass, weight);
 		angle[type]->Fill(openingAngle, mass, weight);
+		lowEnergy[type]->Fill(energyMin, mass, weight);
 
 		if (truePair) {
 			angleTrue->Fill(openingAngle, mass);
+			lowEnergyTrue->Fill(energyMin, mass);
 			ptTrue->Fill(pair.Pt(), mass);
 		}
 	}
@@ -155,13 +163,14 @@ Int_t fillHistograms(TString input, TString outFile, TString corr, std::map<TStr
 	for (const std::pair<const TString, TString> & given : options) option[given.first] = given.second;
 
 	const Bool_t sim = option["sim"].Atoi();
-	std::vector<TString> required = { "t0", "t1", "vz", sim ? "depth" : "evsel" };
+	std::vector<TString> required = { "t0", "t1", "vz", "emin", sim ? "depth" : "evsel" };
 	for (const TString & key : required) {
 		if (option.count(key)) continue;
 		std::cerr << "fill: option " << key << "= missing" << std::endl;
 		return 1;
 	}
 	const Bool_t useBeta = option["beta"].Atoi();
+	const Double_t photonEnergyMin = option["emin"].Atof();
 	const Double_t depthFraction = sim ? option["depth"].Atof() : 0;
 	const Double_t timeStart = option["t0"].Atof(), timeEnd = option["t1"].Atof();
 	const UInt_t eventSelection = sim ? 0 : strtoul(option["evsel"].Data(), nullptr, 0);
@@ -210,6 +219,9 @@ Int_t fillHistograms(TString input, TString outFile, TString corr, std::map<TStr
 
 	// beta vs cell, energy bin + period (up to 10 periods)
 	TH3F * hBeta = new TH3F("hBeta", ";cell id;energy bin + 10*period;#beta", kCells, 0, kCells, 10 * kBetaEnergyBins, 0, 10 * kBetaEnergyBins, 120, 0.7, 1.3);
+
+	// simulation: clusters passing the selection, photon or not
+	TH2F * hPhotonFraction = sim ? new TH2F("hPhotonFraction", ";E [MeV];photon", 30, 0, 300, 2, 0, 2) : nullptr;
 
 	PairHistograms pairs;
 	pairs.centLow = (Int_t) centLow;
@@ -282,7 +294,8 @@ Int_t fillHistograms(TString input, TString outFile, TString corr, std::map<TStr
 				if (row.trueEnergy[cluster] > 150 && row.trueEnergy[cluster] < 600) hResponseCell->Fill(cell, energy / row.trueEnergy[cluster]);
 			}
 
-			if (energy < kPhotonEnergyMin) continue;
+			if (sim) hPhotonFraction->Fill(energy, row.parentId[cluster] != 0);
+			if (energy < photonEnergyMin) continue;
 
 			TVector3 direction(row.positionX[cluster], row.positionY[cluster], row.positionZ[cluster]);
 			if (depthFraction != 0) direction += depthFraction * showerDepth(energy) * ecalAxis(row.sector[cluster]);

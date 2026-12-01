@@ -1,6 +1,7 @@
 #!/bin/bash
 # Calibration stages: fills on the batch farm (pair_histograms/run.sh), fits here in the container (virgo host shell).
 #   bash calibration/run.sh <beam time> <stage>
+#   leptons   ToT curves of the cells from the lepton trees (TOT_FROM_LEPTONS=1) -> WORK/leptons
 #   start     starting tables into CORR (initial set, ToT base), fill without corrections: centrality.txt,
 #             cell_status.txt (information only); simulation tables of an earlier run stay
 #   cells     pi0 cell iterations until the median |change| < CELL_TOLERANCE (relative when started from an initial set)
@@ -14,7 +15,7 @@
 # Tables in CORR, fills and fit summaries in WORK, a copy of CORR after each stage in WORK/history/<stage>.
 # Iteration counts and tolerances: common/settings.sh. A failing fit stops the stage.
 usage() {
-	sed -n '2,15p' $0
+	sed -n '2,16p' $0
 	exit 1
 }
 [ $# -eq 2 ] || usage
@@ -22,7 +23,7 @@ BEAMTIME=$1
 stage=$2
 HERE=$(cd $(dirname $0) && pwd)
 . ${HERE}/../common/settings.sh || exit 1
-[[ "${stage}" =~ ^(start|cells|timedep|sim|tie|final)$ ]] || usage
+[[ "${stage}" =~ ^(leptons|start|cells|timedep|sim|tie|final)$ ]] || usage
 
 # tables of the simulation (kept when the data calibration restarts)
 SIM_TABLES="sim_cell_scale.txt sim_response.txt beta_windows_sim.txt centrality_sim.txt"
@@ -140,6 +141,15 @@ remove_data_tables() {
 }
 
 
+stage_leptons() {
+	if [ "${TOT_FROM_LEPTONS}" != 1 ]; then
+		log "leptons: not used for this beam time"
+		return
+	fi
+	run "mkdir -p ${WORK}/leptons"
+	fit "totcurves ${EXP_TREES} ${WORK}/leptons ${WORK}/leptons/summary.root ${BEAM_DAYS/ /,} ${TOT_RPC_LOSS_FILE}"
+}
+
 stage_start() {
 	run "mkdir -p ${CORR} ${WORK}/history"
 	remove_data_tables
@@ -147,7 +157,11 @@ stage_start() {
 	run "rm -f ${WORK}/last_pi0 ${WORK}/timedep_*_summary.root ${WORK}/escale_*_summary.root"
 	use_initial_parameters
 
-	# own ToT base (mar19) with its gain periods
+	# own ToT base with its gain periods: from the lepton step, or given files
+	if [ "${TOT_FROM_LEPTONS}" = 1 ]; then
+		TOT_BASE_FILE=${WORK}/leptons/tot_base.txt
+		TOT_GAIN_PERIODS_FILE=${WORK}/leptons/tot_base_periods_orig.txt
+	fi
 	if [ -n "${TOT_BASE_FILE}" ]; then
 		run "cp ${TOT_BASE_FILE} ${CORR}/tot_base.txt" || fail "no ${TOT_BASE_FILE}"
 	fi

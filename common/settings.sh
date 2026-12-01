@@ -19,9 +19,12 @@ DSTS_PER_JOB=${DSTS_PER_JOB:-5}                      # data DSTs per tree job
 JOBS_PER_PART=${JOBS_PER_PART:-5}                    # tree-job outputs merged into one part
 SIM_DSTS_PER_JOB=${SIM_DSTS_PER_JOB:-${DSTS_PER_JOB}}   # simulation DSTs per tree job
 SIM_TREES_PER_JOB=${SIM_TREES_PER_JOB:-10}           # converted simulation photon trees per job (SIM_CONVERT_LIST)
+LEPTON_DSTS_PER_JOB=${LEPTON_DSTS_PER_JOB:-40}         # DSTs per lepton-tree job (every DST is read)
+LEPTON_JOBS_PER_PART=${LEPTON_JOBS_PER_PART:-20}       # lepton-tree job outputs merged into one part
 TREE_EVENT_BITS=${TREE_EVENT_BITS:-"TRIGGER VertexClust START"}   # events stored in the data trees (bit names below)
 
 # photon energy
+PHOTON_ENERGY_MIN_MEV=${PHOTON_ENERGY_MIN_MEV:-100}  # lowest photon energy of the pairs [MeV]
 SOFT_CELL_ALPHA=${SOFT_CELL_ALPHA:-0}                # non-leading data cells below 150 MeV: E*(1 - alpha*(1 - E/150))
 CELL_THRESHOLD_MEV=${CELL_THRESHOLD_MEV:-10}         # non-leading cells (data and simulation) below this energy dropped [MeV]
 SIM_DEPTH_FRACTION=${SIM_DEPTH_FRACTION:-0}          # simulation: cluster moved along the cell axis by this fraction of the shower depth
@@ -77,7 +80,7 @@ DEFALL=/cvmfs/hadessoft.gsi.de/install/debian12/6.36.02/hydra2-${HYDRA_VERSION}/
 
 # locations (lustre: batch nodes do not mount /u)
 BASE=${BASE:-/lustre/hades/user/${USER}/ecal_calibration/${BEAMTIME}}   # outputs of the beam time
-LISTS=${REPO}/lists/${BEAMTIME}                    # dst/day_<ddd>.list, trees/data.list, trees/simulation.list
+LISTS=${LISTS:-${REPO}/lists/${BEAMTIME}}                    # dst/day_<ddd>.list, trees/data.list, trees/simulation.list
 PARAMETERS=${PARAMETERS:-${REPO}/parameters/${BEAMTIME}}   # initial/<date>, results/<date> (each with latest)
 CORR=${CORR:-${BASE}/calibration}                  # correction tables of the running calibration
 WORK=${WORK:-${BASE}/calwork}                      # fills, fit summaries, history of the tables
@@ -85,11 +88,12 @@ SUB=${SUB:-${BASE}/sub}                            # job snapshots
 OUT=${OUT:-${BASE}/parameters}                     # export: ${EXPORT_NAME}.root, ${EXPORT_NAME}/, qa/
 EXP_TREES=${EXP_TREES:-${LISTS}/trees/data.list}           # data photon trees (parts)
 SIM_TREES=${SIM_TREES:-${LISTS}/trees/simulation.list}     # simulation photon trees (parts)
+LEP_TREES=${LEP_TREES:-${LISTS}/trees/leptons.list}        # lepton trees (parts)
 SIM_FILL=${SIM_FILL:-${WORK}/sim_final.root}       # simulation fill of the energy-scale tie
 
 # options of the data and simulation fills (pair_histograms/fillHistograms.cpp)
-DATA_FILL_OPTIONS="t0=${BEAM_DAYS% *} t1=${BEAM_DAYS#* } evsel=${EVENT_MASK} vz=${VERTEX_Z_MM/ /,}"
-SIM_FILL_OPTIONS="t0=0 t1=1 sim=1 vz=${VERTEX_Z_MM/ /,} depth=${SIM_DEPTH_FRACTION}"
+DATA_FILL_OPTIONS="t0=${BEAM_DAYS% *} t1=${BEAM_DAYS#* } evsel=${EVENT_MASK} vz=${VERTEX_Z_MM/ /,} emin=${PHOTON_ENERGY_MIN_MEV}"
+SIM_FILL_OPTIONS="t0=0 t1=1 sim=1 vz=${VERTEX_Z_MM/ /,} depth=${SIM_DEPTH_FRACTION} emin=${PHOTON_ENERGY_MIN_MEV}"
 MULT_CLASS_OPTION="cent=${MULT_CLASSES/ /,}"
 
 # starting tables: <beam time> (its latest saved set) | <path to a set> | none

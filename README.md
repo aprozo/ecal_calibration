@@ -63,7 +63,6 @@ units in `common/settings.sh`; a conf can override them.
 Test on a few files: `BASE=<dir>`, `EXP_TREES=<list>`, `SIM_TREES=<list>`, `LEP_TREES=<list>`, `PARAMETERS=<dir>`
 in the environment; `INITIAL_PARAMETERS=none` starts without the tables of `parameters/<bt>/initial/latest`.
 
-mar19 is built with hydra 7.3, the others with 7.4, in the same build folders: one beam time at a time.
 The tree steps are skipped while their list in `lists/<bt>/trees/` exists.
 
 ## Method

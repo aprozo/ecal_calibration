@@ -9,6 +9,7 @@
 //   cells=0|1 time=0|1 nonlin=0|1   corrections applied
 //   cent=low,high                multiplicity classes (default 0,9)
 //   first= n=                    event range
+//   rpcveto=<ns>,<centre>        simulation: clusters with an RPC hit at |dt - centre| < ns dropped (0: off)
 #include "../common/PhotonTree.h"
 #include "../common/CalibrationTools.h"
 #include "TChain.h"
@@ -160,6 +161,7 @@ Int_t fillHistograms(TString input, TString outFile, TString corr, std::map<TStr
 	option["sim"] = "0";
 	option["beta"] = "1";    option["cells"] = "1";    option["time"] = "1";      option["nonlin"] = "1";
 	option["cent"] = "0,9";  option["first"] = "0";    option["n"] = "-1";
+	option["rpcveto"] = "0,0";
 	for (const std::pair<const TString, TString> & given : options) option[given.first] = given.second;
 
 	const Bool_t sim = option["sim"].Atoi();
@@ -177,6 +179,9 @@ Int_t fillHistograms(TString input, TString outFile, TString corr, std::map<TStr
 	Double_t vertexMin, vertexMax, centLow, centHigh;
 	parsePair(option["vz"], vertexMin, vertexMax);
 	parsePair(option["cent"], centLow, centHigh);
+	Double_t rpcVetoWidth, rpcVetoCentre;
+	parsePair(option["rpcveto"], rpcVetoWidth, rpcVetoCentre);
+	if (!sim) rpcVetoWidth = 0;
 
 	// trees: a list file, or tree files separated by commas
 	TChain chain("ev");
@@ -271,6 +276,8 @@ Int_t fillHistograms(TString input, TString outFile, TString corr, std::map<TStr
 		for (Int_t cluster = 0; cluster < row.nClusters; cluster++) {
 			const Int_t cell = kCellsPerSector * row.sector[cluster] + row.cell[cluster];
 			hOccupancyAll->Fill(cell, row.energy[cluster]);
+
+			if (rpcVetoWidth > 0 && row.rpcTimeQuality[cluster] > -50 && TMath::Abs(row.rpcTimeQuality[cluster] - rpcVetoCentre) < rpcVetoWidth) continue;
 
 			Photon photon;
 			const Int_t firstCell = row.firstCell[cluster];

@@ -38,6 +38,10 @@ TIMEDEP_CELL_ITERATIONS=${TIMEDEP_CELL_ITERATIONS:-"6 4"}   # at most, after the
 TIE_PASSES=${TIE_PASSES:-6}                          # energy-scale tie: at most
 TIE_TOLERANCE=${TIE_TOLERANCE:-0.003}                # tie converged: largest |d(E)| (relative data/simulation peak offset) below
 TIE_CELL_ITERATIONS=${TIE_CELL_ITERATIONS:-3}        # at most, relative cell iterations after each tie pass
+
+# simulation: clusters with an RPC hit in time dropped, as the data trees drop RPC-matched clusters
+SIM_RPC_VETO_NS=${SIM_RPC_VETO_NS:-2}                # half width of the window [ns] (0: off)
+SIM_RPC_VETO_CENTRE_NS=${SIM_RPC_VETO_CENTRE_NS:--0.1}   # centre of the window [ns]
 JOB_POLL_SECONDS=${JOB_POLL_SECONDS:-60}             # squeue poll interval while waiting for jobs [s]
 
 # test (./run.sh <bt> test): tree parts taken, evenly spaced, from the lists of the beam time
@@ -98,7 +102,7 @@ SIM_FILL=${SIM_FILL:-${WORK}/sim_final.root}       # simulation fill of the ener
 
 # options of the data and simulation fills (pair_histograms/fillHistograms.cpp)
 DATA_FILL_OPTIONS="t0=${BEAM_DAYS% *} t1=${BEAM_DAYS#* } evsel=${EVENT_MASK} vz=${VERTEX_Z_MM/ /,} emin=${PHOTON_ENERGY_MIN_MEV}"
-SIM_FILL_OPTIONS="t0=0 t1=1 sim=1 vz=${VERTEX_Z_MM/ /,} depth=${SIM_DEPTH_FRACTION} emin=${PHOTON_ENERGY_MIN_MEV}"
+SIM_FILL_OPTIONS="t0=0 t1=1 sim=1 vz=${VERTEX_Z_MM/ /,} depth=${SIM_DEPTH_FRACTION} emin=${PHOTON_ENERGY_MIN_MEV} rpcveto=${SIM_RPC_VETO_NS},${SIM_RPC_VETO_CENTRE_NS}"
 MULT_CLASS_OPTION="cent=${MULT_CLASSES/ /,}"
 
 # starting tables: <beam time> (its latest saved set) | <path to a set> | none

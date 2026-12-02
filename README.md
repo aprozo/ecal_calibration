@@ -59,6 +59,8 @@ Cells as in HEmcCalPar: sector 0–5, position 0–162.
 `beamtimes/<bt>.conf`: hydra version, parameter file, event selection (`EVENT_BITS`, bit names of `hparticledef.h`),
 target range, beam days, β periods, simulation. Defaults of all other settings (iterations, tolerances, job sizes) with
 units in `common/settings.sh`; a conf can override them.
+- `SIM_RPC_VETO_NS`, `SIM_RPC_VETO_CENTRE_NS`: simulated clusters with an RPC hit in this window are dropped (the data
+  trees drop RPC-matched clusters); 0 switches it off.
 
 Test on a few files: `BASE=<dir>`, `EXP_TREES=<list>`, `SIM_TREES=<list>`, `LEP_TREES=<list>`, `PARAMETERS=<dir>`
 in the environment; `INITIAL_PARAMETERS=none` starts without the tables of `parameters/<bt>/initial/latest`.

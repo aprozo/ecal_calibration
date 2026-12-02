@@ -1,5 +1,0 @@
-beamtime mar19
-saved 2026-11-27_14:34
-corr /lustre/hades/user/prozorov/ecal_calibration/mar19/calibration
-initial none
-note seeded from the mar19 calibration (lepton ToT base, alpha 0.15, simulation tie)

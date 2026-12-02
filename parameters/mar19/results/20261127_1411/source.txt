@@ -1,4 +1,0 @@
-beamtime mar19
-saved 2026-11-27_14:11 (export of the run before the rework, copied 2026-11-30)
-corr /lustre/hades/user/prozorov/ecal_calibration/mar19/calibration
-initial none

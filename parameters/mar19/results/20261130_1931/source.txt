@@ -1,4 +1,0 @@
-beamtime mar19
-saved 2026-11-30_19:31
-corr /lustre/hades/user/prozorov/ecal_calibration/mar19_check/calibration
-initial /u/prozorov/ecal_calibration/parameters/mar19/initial/20261127_1434

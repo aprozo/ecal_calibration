@@ -8,14 +8,15 @@
 #   timedep   sector time dependence, cell iterations in between
 #   sim       simulation tables, simulation beta windows (photon_selection) and the simulation fill SIM_FILL
 #             (skipped if it exists)
-#   tie       non-linearity tied to the simulated true pairs; each pass followed by a relative cell iteration,
-#             until |d(E)| < TIE_TOLERANCE (at most TIE_PASSES); last residual in WORK/tie_summary.txt
+#   tie       non-linearity tied to the simulated true pairs: with TIE_DATA_HISTS one pass on the histograms of the
+#             analysis (export and refill between passes); otherwise own fills, each pass followed by a relative
+#             cell iteration, until |d(E)| < TIE_TOLERANCE (at most TIE_PASSES); residuals in WORK/tie_summary.txt
 #   final     validation fill with all corrections (WORK/final_summary.root, printout in final_summary.txt)
 #   DRY=1     print the commands only
 # Tables in CORR, fills and fit summaries in WORK, a copy of CORR after each stage in WORK/history/<stage>.
 # Iteration counts and tolerances: common/settings.sh. A failing fit stops the stage.
 usage() {
-	sed -n '2,16p' $0
+	sed -n '2,17p' $0
 	exit 1
 }
 [ $# -eq 2 ] || usage
@@ -223,7 +224,30 @@ stage_sim() {
 	snapshot sim
 }
 
+# one tie pass on the histograms of the analysis (TIE_DATA_HISTS, TIE_SIM_HISTS), filled with the exported tables of
+# this CORR; the next pass after export and a new data fill of the analysis
+stage_tie_analysis() {
+	[ "${DRY}" = 1 ] || [ -s ${TIE_DATA_HISTS} ] || fail "tie: no ${TIE_DATA_HISTS}"
+	[ "${DRY}" = 1 ] || [ -s ${TIE_SIM_HISTS} ] || fail "tie: no ${TIE_SIM_HISTS}"
+	local pass=1
+	while [ -e ${WORK}/escale_${pass}_summary.root ]; do pass=$((pass + 1)); done
+	local output
+	if ! output=$(fit "escale ${TIE_DATA_HISTS} ${TIE_SIM_HISTS} ${CORR} ${WORK}/escale_${pass}_summary.root"); then
+		echo "${output}"
+		exit 1
+	fi
+	echo "${output}" | grep "offset"
+	run "cp ${CORR}/nonlinearity_sim.txt ${CORR}/nonlinearity.txt"
+	echo "pass ${pass} residual $(echo "${output}" | largest_offset)" >> ${WORK}/tie_summary.txt
+	log "tie pass ${pass} on the analysis histograms: nonlinearity.txt updated (export, refill the analysis data, tie again)"
+	snapshot tie
+}
+
 stage_tie() {
+	if [ -n "${TIE_DATA_HISTS}" ]; then
+		stage_tie_analysis
+		return
+	fi
 	[ "${DRY}" = 1 ] || [ -s ${SIM_FILL} ] || fail "tie: no simulation fill ${SIM_FILL}"
 	remove_iterations_after $(last_iteration)
 	run "rm -f ${CORR}/nonlinearity_sim.txt ${WORK}/escale_*_summary.root"

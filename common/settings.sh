@@ -38,6 +38,9 @@ TIMEDEP_CELL_ITERATIONS=${TIMEDEP_CELL_ITERATIONS:-"6 4"}   # at most, after the
 TIE_PASSES=${TIE_PASSES:-6}                          # energy-scale tie: at most
 TIE_TOLERANCE=${TIE_TOLERANCE:-0.003}                # tie converged: largest |d(E)| (relative data/simulation peak offset) below
 TIE_CELL_ITERATIONS=${TIE_CELL_ITERATIONS:-3}        # at most, relative cell iterations after each tie pass
+# tie on histograms of the analysis that uses the calibration (data file, simulation file); empty: own fills
+TIE_DATA_HISTS=${TIE_DATA_HISTS:-}
+TIE_SIM_HISTS=${TIE_SIM_HISTS:-}
 
 # simulation: clusters with an RPC hit in time dropped, as the data trees drop RPC-matched clusters
 SIM_RPC_VETO_NS=${SIM_RPC_VETO_NS:-2}                # half width of the window [ns] (0: off)

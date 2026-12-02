@@ -59,6 +59,10 @@ Cells as in HEmcCalPar: sector 0–5, position 0–162.
 `beamtimes/<bt>.conf`: hydra version, parameter file, event selection (`EVENT_BITS`, bit names of `hparticledef.h`),
 target range, beam days, β periods, simulation. Defaults of all other settings (iterations, tolerances, job sizes) with
 units in `common/settings.sh`; a conf can override them.
+- `TIE_DATA_HISTS`, `TIE_SIM_HISTS`: the tie uses histograms of the analysis, filled with its own selection and
+  simulation: TH3F `hEESame`, `hEEMix` (data) and `hEETrue` (simulated true pairs), axes E_min bin, E_max bin
+  (photon-energy edges 100, 150, 200, 250, 300, 400, 500, 650, 850, 1300 MeV) and M_γγ. One pass per `tie` call;
+  the analysis refills its data after `export`.
 - `SIM_RPC_VETO_NS`, `SIM_RPC_VETO_CENTRE_NS`: simulated clusters with an RPC hit in this window are dropped (the data
   trees drop RPC-matched clusters); 0 switches it off.
 
